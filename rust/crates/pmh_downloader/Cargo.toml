@@ -15,7 +15,7 @@ url.workspace = true
 uuid.workspace = true
 sha2.workspace = true
 tracing.workspace = true
-fs4 = "0.13"
+fs4 = "1.1"
 
 [dev-dependencies]
 axum = "0.7"
