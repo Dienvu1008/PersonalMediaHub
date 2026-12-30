@@ -96,11 +96,23 @@ pub fn read_tags(path: &Path) -> Tags {
         return Tags::default();
     };
     let dur = tagged.properties().duration().as_millis() as u64;
-    let mut t = Tags { duration_ms: (dur > 0).then_some(dur), ..Default::default() };
+    let mut t = Tags {
+        duration_ms: (dur > 0).then_some(dur),
+        ..Default::default()
+    };
     if let Some(tag) = tagged.primary_tag().or_else(|| tagged.first_tag()) {
-        t.title = tag.title().map(|s| s.trim().to_string()).filter(|s| !s.is_empty());
-        t.artist = tag.artist().map(|s| s.trim().to_string()).filter(|s| !s.is_empty());
-        t.album = tag.album().map(|s| s.trim().to_string()).filter(|s| !s.is_empty());
+        t.title = tag
+            .title()
+            .map(|s| s.trim().to_string())
+            .filter(|s| !s.is_empty());
+        t.artist = tag
+            .artist()
+            .map(|s| s.trim().to_string())
+            .filter(|s| !s.is_empty());
+        t.album = tag
+            .album()
+            .map(|s| s.trim().to_string())
+            .filter(|s| !s.is_empty());
     }
     t
 }
@@ -122,9 +134,16 @@ fn mtime_ms(meta: &std::fs::Metadata) -> i64 {
 }
 
 /// Add or refresh one file in the library. Unchanged files (same size and mtime) are not re-read.
-pub fn index_file(db: &Database, path: &Path, source_url: Option<&str>) -> Result<i64, StorageError> {
+pub fn index_file(
+    db: &Database,
+    path: &Path,
+    source_url: Option<&str>,
+) -> Result<i64, StorageError> {
     let meta = std::fs::metadata(path).map_err(|e| {
-        StorageError::Db(rusqlite::Error::InvalidParameterName(format!("cannot read {}: {e}", path.display())))
+        StorageError::Db(rusqlite::Error::InvalidParameterName(format!(
+            "cannot read {}: {e}",
+            path.display()
+        )))
     })?;
     let path_str = path.to_string_lossy().to_string();
     let mtime = mtime_ms(&meta);
@@ -136,8 +155,16 @@ pub fn index_file(db: &Database, path: &Path, source_url: Option<&str>) -> Resul
     }
 
     let kind = classify(path);
-    let tags = if kind == MediaType::Audio { read_tags(path) } else { Tags::default() };
-    let file_name = path.file_name().and_then(|n| n.to_str()).unwrap_or("file").to_string();
+    let tags = if kind == MediaType::Audio {
+        read_tags(path)
+    } else {
+        Tags::default()
+    };
+    let file_name = path
+        .file_name()
+        .and_then(|n| n.to_str())
+        .unwrap_or("file")
+        .to_string();
     db.upsert_media(&MediaUpsert {
         path: path_str,
         file_name,
@@ -205,8 +232,14 @@ pub fn scan_dir(db: &Database, dir: &Path, recursive: bool) -> Result<ScanReport
     // Only judge entries inside the scanned folder, and only when it is readable.
     if dir.is_dir() {
         let prefix = dir.to_string_lossy().to_string();
-        for rec in db.query_media(&MediaQuery { include_missing: false, ..Default::default() })? {
-            if rec.path.starts_with(&prefix) && !seen.contains(&rec.path) && !Path::new(&rec.path).exists() {
+        for rec in db.query_media(&MediaQuery {
+            include_missing: false,
+            ..Default::default()
+        })? {
+            if rec.path.starts_with(&prefix)
+                && !seen.contains(&rec.path)
+                && !Path::new(&rec.path).exists()
+            {
                 db.set_missing(rec.id, true)?;
                 report.marked_missing += 1;
             }
@@ -283,7 +316,9 @@ mod tests {
         assert_eq!(r.indexed, 4);
         let all = db.query_media(&MediaQuery::default()).unwrap();
         assert_eq!(all.len(), 4);
-        assert!(all.iter().any(|m| m.media_type == "video" && m.file_name == "clip.mp4"));
+        assert!(all
+            .iter()
+            .any(|m| m.media_type == "video" && m.file_name == "clip.mp4"));
         assert!(all.iter().all(|m| !m.file_name.ends_with(".part")));
 
         // non-recursive scan does not see subfolders
@@ -295,7 +330,15 @@ mod tests {
         let r2 = scan_dir(&db, d.path(), true).unwrap();
         assert_eq!(r2.marked_missing, 1);
         assert_eq!(db.query_media(&MediaQuery::default()).unwrap().len(), 3);
-        assert_eq!(db.query_media(&MediaQuery { include_missing: true, ..Default::default() }).unwrap().len(), 4);
+        assert_eq!(
+            db.query_media(&MediaQuery {
+                include_missing: true,
+                ..Default::default()
+            })
+            .unwrap()
+            .len(),
+            4
+        );
     }
 
     #[test]
@@ -309,6 +352,10 @@ mod tests {
         index_file(&db, &p, None).unwrap();
         let m = db.get_media(id).unwrap().unwrap();
         assert_eq!(m.size_bytes, 7);
-        assert_eq!(m.source_url.as_deref(), Some("https://x.test/a.png"), "source url survives re-index");
+        assert_eq!(
+            m.source_url.as_deref(),
+            Some("https://x.test/a.png"),
+            "source url survives re-index"
+        );
     }
 }

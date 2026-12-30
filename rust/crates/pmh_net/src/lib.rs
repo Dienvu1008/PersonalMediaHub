@@ -182,7 +182,12 @@ pub fn status_to_error(status: StatusCode, headers: &HeaderMap) -> PmhError {
 }
 
 pub fn parse_retry_after(h: &HeaderMap) -> Option<u64> {
-    h.get(RETRY_AFTER)?.to_str().ok()?.trim().parse::<u64>().ok()
+    h.get(RETRY_AFTER)?
+        .to_str()
+        .ok()?
+        .trim()
+        .parse::<u64>()
+        .ok()
 }
 
 #[derive(Debug, PartialEq, Eq)]
@@ -230,14 +235,26 @@ mod tests {
     fn content_range_parsing() {
         assert_eq!(
             parse_content_range("bytes 100-199/1000"),
-            Some(ContentRange { start: 100, end: 199, total: Some(1000) })
+            Some(ContentRange {
+                start: 100,
+                end: 199,
+                total: Some(1000)
+            })
         );
         assert_eq!(
             parse_content_range("bytes 0-9/*"),
-            Some(ContentRange { start: 0, end: 9, total: None })
+            Some(ContentRange {
+                start: 0,
+                end: 9,
+                total: None
+            })
         );
         assert_eq!(parse_content_range("bytes 10-5/100"), None);
-        assert_eq!(parse_content_range("bytes 0-100/100"), None, "end must be < total");
+        assert_eq!(
+            parse_content_range("bytes 0-100/100"),
+            None,
+            "end must be < total"
+        );
         assert_eq!(parse_content_range("items 0-1/2"), None);
         assert_eq!(parse_content_range("garbage"), None);
     }
@@ -247,7 +264,10 @@ mod tests {
         let ok = Url::parse("https://example.com/x").unwrap();
         assert!(check_hop(&ok, false).is_ok());
         let local = Url::parse("http://127.0.0.1:8080/x").unwrap();
-        assert_eq!(check_hop(&local, false).unwrap_err().kind, ErrorKind::AccessDenied);
+        assert_eq!(
+            check_hop(&local, false).unwrap_err().kind,
+            ErrorKind::AccessDenied
+        );
         assert!(check_hop(&local, true).is_ok());
         let meta = Url::parse("http://169.254.169.254/latest").unwrap();
         assert!(check_hop(&meta, false).is_err());
@@ -257,16 +277,30 @@ mod tests {
 
     #[test]
     fn error_text_hides_query_strings() {
-        let s = sanitize_error_text("error sending request for url (https://a.test/f?token=SECRET&x=1)");
+        let s = sanitize_error_text(
+            "error sending request for url (https://a.test/f?token=SECRET&x=1)",
+        );
         assert!(!s.contains("SECRET"), "{s}");
     }
 
     #[test]
     fn status_mapping() {
         let h = HeaderMap::new();
-        assert_eq!(status_to_error(StatusCode::FORBIDDEN, &h).kind, ErrorKind::AccessDenied);
-        assert_eq!(status_to_error(StatusCode::NOT_FOUND, &h).kind, ErrorKind::NotFound);
-        assert_eq!(status_to_error(StatusCode::TOO_MANY_REQUESTS, &h).kind, ErrorKind::RateLimited);
-        assert_eq!(status_to_error(StatusCode::BAD_GATEWAY, &h).kind, ErrorKind::Server);
+        assert_eq!(
+            status_to_error(StatusCode::FORBIDDEN, &h).kind,
+            ErrorKind::AccessDenied
+        );
+        assert_eq!(
+            status_to_error(StatusCode::NOT_FOUND, &h).kind,
+            ErrorKind::NotFound
+        );
+        assert_eq!(
+            status_to_error(StatusCode::TOO_MANY_REQUESTS, &h).kind,
+            ErrorKind::RateLimited
+        );
+        assert_eq!(
+            status_to_error(StatusCode::BAD_GATEWAY, &h).kind,
+            ErrorKind::Server
+        );
     }
 }

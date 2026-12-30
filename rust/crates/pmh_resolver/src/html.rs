@@ -28,7 +28,9 @@ pub fn parse(html: &str) -> PageMeta {
     let mut pos = 0;
     while let Some(rel) = lower[pos..].find("<meta") {
         let start = pos + rel;
-        let Some(end_rel) = lower[start..].find('>') else { break };
+        let Some(end_rel) = lower[start..].find('>') else {
+            break;
+        };
         let tag = &html[start..start + end_rel];
         pos = start + end_rel + 1;
         let key = attr(tag, "property").or_else(|| attr(tag, "name"));
@@ -53,12 +55,16 @@ fn attr(tag: &str, name: &str) -> Option<String> {
     while let Some(i) = lower[search..].find(name) {
         let at = search + i;
         search = at + name.len();
-        let before_ok = at == 0 || !lower.as_bytes()[at - 1].is_ascii_alphanumeric() && lower.as_bytes()[at - 1] != b'-';
+        let before_ok = at == 0
+            || !lower.as_bytes()[at - 1].is_ascii_alphanumeric()
+                && lower.as_bytes()[at - 1] != b'-';
         if !before_ok {
             continue;
         }
         let rest = tag[at + name.len()..].trim_start();
-        let Some(rest) = rest.strip_prefix('=') else { continue };
+        let Some(rest) = rest.strip_prefix('=') else {
+            continue;
+        };
         let rest = rest.trim_start();
         let q = rest.chars().next()?;
         if q == '"' || q == '\'' {
@@ -66,7 +72,9 @@ fn attr(tag: &str, name: &str) -> Option<String> {
             let end = inner.find(q)?;
             return Some(inner[..end].to_string());
         }
-        let end = rest.find(|c: char| c.is_whitespace() || c == '>' || c == '/').unwrap_or(rest.len());
+        let end = rest
+            .find(|c: char| c.is_whitespace() || c == '>' || c == '/')
+            .unwrap_or(rest.len());
         return Some(rest[..end].to_string());
     }
     None

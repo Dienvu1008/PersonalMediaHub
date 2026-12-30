@@ -29,7 +29,11 @@ impl MediaType {
         if m.starts_with("text/html") || m.starts_with("application/xhtml") {
             return MediaType::Page;
         }
-        let ext = file_name.rsplit('.').next().unwrap_or("").to_ascii_lowercase();
+        let ext = file_name
+            .rsplit('.')
+            .next()
+            .unwrap_or("")
+            .to_ascii_lowercase();
         match ext.as_str() {
             "mp3" | "m4a" | "aac" | "flac" | "wav" | "ogg" | "opus" | "wma" => MediaType::Audio,
             "mp4" | "mkv" | "webm" | "avi" | "mov" | "m4v" | "ts" => MediaType::Video,
@@ -96,8 +100,17 @@ mod tests {
     #[test]
     fn classifies_by_mime_then_extension() {
         assert_eq!(MediaType::from_mime("audio/mpeg", "x"), MediaType::Audio);
-        assert_eq!(MediaType::from_mime("application/octet-stream", "a.MKV"), MediaType::Video);
-        assert_eq!(MediaType::from_mime("text/html; charset=utf-8", "index"), MediaType::Page);
-        assert_eq!(MediaType::from_mime("application/octet-stream", "blob"), MediaType::Other);
+        assert_eq!(
+            MediaType::from_mime("application/octet-stream", "a.MKV"),
+            MediaType::Video
+        );
+        assert_eq!(
+            MediaType::from_mime("text/html; charset=utf-8", "index"),
+            MediaType::Page
+        );
+        assert_eq!(
+            MediaType::from_mime("application/octet-stream", "blob"),
+            MediaType::Other
+        );
     }
 }

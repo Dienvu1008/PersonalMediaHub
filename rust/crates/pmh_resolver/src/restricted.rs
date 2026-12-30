@@ -80,9 +80,14 @@ impl SourceAdapter for RestrictedSiteAdapter {
     }
 
     fn can_handle(&self, url: &Url) -> bool {
-        let Some(host) = url.host_str() else { return false };
+        let Some(host) = url.host_str() else {
+            return false;
+        };
         let host = host.to_ascii_lowercase();
-        self.rule.hosts.iter().any(|h| host == *h || host.ends_with(&format!(".{h}")))
+        self.rule
+            .hosts
+            .iter()
+            .any(|h| host == *h || host.ends_with(&format!(".{h}")))
     }
 
     async fn inspect(&self, ctx: &ResolveContext, url: &Url) -> Result<MediaCandidate, PmhError> {
@@ -91,13 +96,20 @@ impl SourceAdapter for RestrictedSiteAdapter {
 
         if let Some(endpoint) = self.rule.oembed {
             if let Ok(mut ep) = Url::parse(endpoint) {
-                ep.query_pairs_mut().append_pair("url", url.as_str()).append_pair("format", "json");
-                if let Ok((resp, _)) = get_following_redirects(&ctx.client, &ep, &HeaderMap::new(), &ctx.net).await {
+                ep.query_pairs_mut()
+                    .append_pair("url", url.as_str())
+                    .append_pair("format", "json");
+                if let Ok((resp, _)) =
+                    get_following_redirects(&ctx.client, &ep, &HeaderMap::new(), &ctx.net).await
+                {
                     if resp.status().is_success() {
                         if let Ok(text) = resp.text().await {
                             if let Ok(v) = serde_json::from_str::<serde_json::Value>(&text) {
                                 title = v.get("title").and_then(|t| t.as_str()).map(str::to_string);
-                                thumbnail = v.get("thumbnail_url").and_then(|t| t.as_str()).map(str::to_string);
+                                thumbnail = v
+                                    .get("thumbnail_url")
+                                    .and_then(|t| t.as_str())
+                                    .map(str::to_string);
                             }
                         }
                     } else {
@@ -142,13 +154,23 @@ mod tests {
     #[test]
     fn host_matching_is_suffix_based_and_strict() {
         let yt = adapter("youtube");
-        for ok in ["https://www.youtube.com/watch?v=1", "https://youtu.be/abc", "https://m.youtube.com/x"] {
+        for ok in [
+            "https://www.youtube.com/watch?v=1",
+            "https://youtu.be/abc",
+            "https://m.youtube.com/x",
+        ] {
             assert!(yt.can_handle(&Url::parse(ok).unwrap()), "{ok}");
         }
-        for no in ["https://notyoutube.com/x", "https://youtube.com.evil.test/x", "https://example.com/youtube.com"] {
+        for no in [
+            "https://notyoutube.com/x",
+            "https://youtube.com.evil.test/x",
+            "https://example.com/youtube.com",
+        ] {
             assert!(!yt.can_handle(&Url::parse(no).unwrap()), "{no}");
         }
-        assert!(adapter("zingmp3").can_handle(&Url::parse("https://zingmp3.vn/bai-hat/x/ZW.html").unwrap()));
-        assert!(adapter("nhaccuatui").can_handle(&Url::parse("https://www.nhaccuatui.com/bai-hat/x.html").unwrap()));
+        assert!(adapter("zingmp3")
+            .can_handle(&Url::parse("https://zingmp3.vn/bai-hat/x/ZW.html").unwrap()));
+        assert!(adapter("nhaccuatui")
+            .can_handle(&Url::parse("https://www.nhaccuatui.com/bai-hat/x.html").unwrap()));
     }
 }

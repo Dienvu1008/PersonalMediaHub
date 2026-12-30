@@ -39,7 +39,12 @@ pub async fn list_history(limit: u32) -> Result<Vec<HistoryItem>, String> {
         .list_history(limit.clamp(1, 1000))
         .map_err(|e| e.to_string())?
         .into_iter()
-        .map(|h| HistoryItem { id: h.id, url: h.url, title: h.title, visited_at_ms: h.visited_at })
+        .map(|h| HistoryItem {
+            id: h.id,
+            url: h.url,
+            title: h.title,
+            visited_at_ms: h.visited_at,
+        })
         .collect())
 }
 
@@ -71,6 +76,11 @@ pub async fn list_bookmarks() -> Result<Vec<BookmarkItem>, String> {
         .list_bookmarks()
         .map_err(|e| e.to_string())?
         .into_iter()
-        .map(|b| BookmarkItem { id: b.id, url: b.url, title: b.title, created_at_ms: b.created_at })
+        .map(|b| BookmarkItem {
+            id: b.id,
+            url: b.url,
+            title: b.title,
+            created_at_ms: b.created_at,
+        })
         .collect())
 }

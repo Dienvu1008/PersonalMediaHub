@@ -82,21 +82,32 @@ pub struct ScanSummary {
 pub async fn scan_folder(dir: String, recursive: bool) -> Result<ScanSummary, String> {
     let db = db()?;
     // File I/O and tag parsing can be slow on big folders; keep it off the async workers.
-    let r = tokio::task::spawn_blocking(move || pmh_metadata::scan_dir(&db, Path::new(&dir), recursive))
-        .await
-        .map_err(err)?
-        .map_err(err)?;
-    Ok(ScanSummary { indexed: r.indexed, marked_missing: r.marked_missing, errors: r.errors })
+    let r = tokio::task::spawn_blocking(move || {
+        pmh_metadata::scan_dir(&db, Path::new(&dir), recursive)
+    })
+    .await
+    .map_err(err)?
+    .map_err(err)?;
+    Ok(ScanSummary {
+        indexed: r.indexed,
+        marked_missing: r.marked_missing,
+        errors: r.errors,
+    })
 }
 
 pub async fn index_file(path: String, source_url: Option<String>) -> Result<MediaItem, String> {
     let db = db()?;
     let db2 = db.clone();
-    let id = tokio::task::spawn_blocking(move || pmh_metadata::index_file(&db2, Path::new(&path), source_url.as_deref()))
-        .await
+    let id = tokio::task::spawn_blocking(move || {
+        pmh_metadata::index_file(&db2, Path::new(&path), source_url.as_deref())
+    })
+    .await
+    .map_err(err)?
+    .map_err(err)?;
+    db.get_media(id)
         .map_err(err)?
-        .map_err(err)?;
-    db.get_media(id).map_err(err)?.map(Into::into).ok_or_else(|| "indexed file vanished".to_string())
+        .map(Into::into)
+        .ok_or_else(|| "indexed file vanished".to_string())
 }
 
 pub async fn query_library(q: LibraryQuery) -> Result<Vec<MediaItem>, String> {
@@ -124,7 +135,11 @@ pub async fn set_favorite(id: i64, favorite: bool) -> Result<(), String> {
     db()?.set_favorite(id, favorite).map_err(err)
 }
 
-pub async fn save_playback_position(id: i64, position_ms: u64, duration_ms: Option<u64>) -> Result<(), String> {
+pub async fn save_playback_position(
+    id: i64,
+    position_ms: u64,
+    duration_ms: Option<u64>,
+) -> Result<(), String> {
     let db = db()?;
     db.set_playback_position(id, position_ms).map_err(err)?;
     if let Some(d) = duration_ms.filter(|d| *d > 0) {
@@ -153,8 +168,12 @@ pub async fn delete_media(id: i64, delete_file: bool) -> Result<(), String> {
 /// Embedded album art for an audio file (raw image bytes), if present.
 pub async fn get_cover_art(id: i64) -> Result<Option<Vec<u8>>, String> {
     let db = db()?;
-    let Some(m) = db.get_media(id).map_err(err)? else { return Ok(None) };
-    tokio::task::spawn_blocking(move || pmh_metadata::read_cover(Path::new(&m.path))).await.map_err(err)
+    let Some(m) = db.get_media(id).map_err(err)? else {
+        return Ok(None);
+    };
+    tokio::task::spawn_blocking(move || pmh_metadata::read_cover(Path::new(&m.path)))
+        .await
+        .map_err(err)
 }
 
 pub async fn find_duplicates() -> Result<Vec<Vec<MediaItem>>, String> {
@@ -186,7 +205,11 @@ pub async fn list_playlists() -> Result<Vec<PlaylistView>, String> {
         .list_playlists()
         .map_err(err)?
         .into_iter()
-        .map(|p| PlaylistView { id: p.id, name: p.name, item_count: p.item_count })
+        .map(|p| PlaylistView {
+            id: p.id,
+            name: p.name,
+            item_count: p.item_count,
+        })
         .collect())
 }
 
@@ -228,8 +251,14 @@ pub async fn remove_playlist_item(item_id: i64) -> Result<(), String> {
     db()?.remove_playlist_item(item_id).map_err(err)
 }
 
-pub async fn move_playlist_item(playlist_id: i64, item_id: i64, new_index: u32) -> Result<(), String> {
-    db()?.move_playlist_item(playlist_id, item_id, new_index as usize).map_err(err)
+pub async fn move_playlist_item(
+    playlist_id: i64,
+    item_id: i64,
+    new_index: u32,
+) -> Result<(), String> {
+    db()?
+        .move_playlist_item(playlist_id, item_id, new_index as usize)
+        .map_err(err)
 }
 
 pub async fn playlist_entries(playlist_id: i64) -> Result<Vec<PlaylistEntry>, String> {
@@ -237,7 +266,10 @@ pub async fn playlist_entries(playlist_id: i64) -> Result<Vec<PlaylistEntry>, St
         .playlist_items(playlist_id)
         .map_err(err)?
         .into_iter()
-        .map(|(item_id, m)| PlaylistEntry { item_id, media: m.into() })
+        .map(|(item_id, m)| PlaylistEntry {
+            item_id,
+            media: m.into(),
+        })
         .collect())
 }
 
@@ -256,13 +288,21 @@ pub struct StorageReport {
     pub orphaned_bytes: u64,
 }
 
-fn orphaned_parts(dir: &Path, referenced: &std::collections::HashSet<PathBuf>) -> Vec<(String, u64)> {
+fn orphaned_parts(
+    dir: &Path,
+    referenced: &std::collections::HashSet<PathBuf>,
+) -> Vec<(String, u64)> {
     let mut out = Vec::new();
-    let Ok(rd) = std::fs::read_dir(dir) else { return out };
+    let Ok(rd) = std::fs::read_dir(dir) else {
+        return out;
+    };
     for e in rd.flatten() {
         let p = e.path();
         let is_part = p.extension().and_then(|x| x.to_str()) == Some("part");
-        if is_part && e.file_type().map(|t| t.is_file()).unwrap_or(false) && !referenced.contains(&p) {
+        if is_part
+            && e.file_type().map(|t| t.is_file()).unwrap_or(false)
+            && !referenced.contains(&p)
+        {
             let size = e.metadata().map(|m| m.len()).unwrap_or(0);
             out.push((p.to_string_lossy().to_string(), size));
         }
@@ -287,10 +327,18 @@ pub async fn check_storage(download_dir: String) -> Result<StorageReport, String
         let missing_download_files = jobs
             .iter()
             .filter(|j| j.state == pmh_domain::JobState::Completed)
-            .filter(|j| j.final_path.as_deref().map(|p| !Path::new(p).exists()).unwrap_or(true))
+            .filter(|j| {
+                j.final_path
+                    .as_deref()
+                    .map(|p| !Path::new(p).exists())
+                    .unwrap_or(true)
+            })
             .count() as u32;
         let missing_library_files = db2
-            .query_media(&MediaQuery { include_missing: true, ..Default::default() })
+            .query_media(&MediaQuery {
+                include_missing: true,
+                ..Default::default()
+            })
             .map_err(err)?
             .iter()
             .filter(|m| m.missing || !Path::new(&m.path).exists())
@@ -333,7 +381,9 @@ pub async fn backup_database(dest_path: String) -> Result<(), String> {
     if dest.exists() {
         return Err("The backup file already exists. Choose a new file name.".into());
     }
-    tokio::task::spawn_blocking(move || db.backup_to(&dest).map_err(err)).await.map_err(err)?
+    tokio::task::spawn_blocking(move || db.backup_to(&dest).map_err(err))
+        .await
+        .map_err(err)?
 }
 
 /// Validate a backup and schedule it to replace the database on the next start.

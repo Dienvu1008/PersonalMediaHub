@@ -2,11 +2,16 @@ use crate::html;
 use crate::{ResolveContext, SourceAdapter};
 use async_trait::async_trait;
 use futures_util::StreamExt;
-use pmh_domain::filename::{file_name_from_content_disposition, file_name_from_url, sanitize_file_name};
+use pmh_domain::filename::{
+    file_name_from_content_disposition, file_name_from_url, sanitize_file_name,
+};
 use pmh_domain::media::*;
 use pmh_domain::{ErrorKind, PmhError};
 use pmh_net::{get_following_redirects, header_str, hv, parse_content_range, status_to_error};
-use reqwest::header::{HeaderMap, ACCEPT_RANGES, CONTENT_DISPOSITION, CONTENT_LENGTH, CONTENT_RANGE, CONTENT_TYPE, ETAG, LAST_MODIFIED, RANGE};
+use reqwest::header::{
+    HeaderMap, ACCEPT_RANGES, CONTENT_DISPOSITION, CONTENT_LENGTH, CONTENT_RANGE, CONTENT_TYPE,
+    ETAG, LAST_MODIFIED, RANGE,
+};
 use reqwest::StatusCode;
 use url::Url;
 
@@ -37,25 +42,42 @@ impl SourceAdapter for GenericHttpAdapter {
         h.insert(RANGE, hv("bytes=0-0").unwrap());
         let (resp, final_url) = get_following_redirects(&ctx.client, url, &h, &ctx.net).await?;
         let status = resp.status();
-        if status != StatusCode::OK && status != StatusCode::PARTIAL_CONTENT && status != StatusCode::RANGE_NOT_SATISFIABLE {
+        if status != StatusCode::OK
+            && status != StatusCode::PARTIAL_CONTENT
+            && status != StatusCode::RANGE_NOT_SATISFIABLE
+        {
             return Err(status_to_error(status, resp.headers()));
         }
         let rh = resp.headers().clone();
-        let mime = header_str(&rh, CONTENT_TYPE).map(|v| v.split(';').next().unwrap_or("").trim().to_ascii_lowercase());
+        let mime = header_str(&rh, CONTENT_TYPE).map(|v| {
+            v.split(';')
+                .next()
+                .unwrap_or("")
+                .trim()
+                .to_ascii_lowercase()
+        });
 
         let size = if status == StatusCode::PARTIAL_CONTENT {
-            header_str(&rh, CONTENT_RANGE).and_then(|v| parse_content_range(&v)).and_then(|r| r.total)
+            header_str(&rh, CONTENT_RANGE)
+                .and_then(|v| parse_content_range(&v))
+                .and_then(|r| r.total)
         } else if status == StatusCode::RANGE_NOT_SATISFIABLE {
-            header_str(&rh, CONTENT_RANGE).and_then(|v| v.rsplit('/').next().and_then(|t| t.parse().ok()))
+            header_str(&rh, CONTENT_RANGE)
+                .and_then(|v| v.rsplit('/').next().and_then(|t| t.parse().ok()))
         } else {
             header_str(&rh, CONTENT_LENGTH).and_then(|v| v.parse().ok())
         };
         let resumable = if status == StatusCode::PARTIAL_CONTENT {
             Some(true)
         } else {
-            Some(header_str(&rh, ACCEPT_RANGES).map(|v| v.eq_ignore_ascii_case("bytes")).unwrap_or(false))
+            Some(
+                header_str(&rh, ACCEPT_RANGES)
+                    .map(|v| v.eq_ignore_ascii_case("bytes"))
+                    .unwrap_or(false),
+            )
         };
-        let validators = header_str(&rh, ETAG).is_some() || header_str(&rh, LAST_MODIFIED).is_some();
+        let validators =
+            header_str(&rh, ETAG).is_some() || header_str(&rh, LAST_MODIFIED).is_some();
         let resume_ok = resumable.map(|r| r && validators);
 
         let raw_name = header_str(&rh, CONTENT_DISPOSITION)
@@ -81,7 +103,11 @@ impl SourceAdapter for GenericHttpAdapter {
             source_url: url.to_string(),
             title: file_name.clone(),
             media_type,
-            thumbnail: if media_type == MediaType::Image { Some(final_url.to_string()) } else { None },
+            thumbnail: if media_type == MediaType::Image {
+                Some(final_url.to_string())
+            } else {
+                None
+            },
             duration_secs: None,
             formats: vec![MediaFormat {
                 id: "original".into(),
@@ -106,7 +132,11 @@ impl SourceAdapter for GenericHttpAdapter {
 }
 
 /// HTML page: read bounded metadata. A page is not a downloadable media file.
-async fn page_candidate(ctx: &ResolveContext, url: &Url, final_url: &Url) -> Result<MediaCandidate, PmhError> {
+async fn page_candidate(
+    ctx: &ResolveContext,
+    url: &Url,
+    final_url: &Url,
+) -> Result<MediaCandidate, PmhError> {
     let meta = fetch_page_meta(ctx, final_url).await.unwrap_or_default();
     let title = meta
         .og_title
@@ -130,7 +160,10 @@ async fn page_candidate(ctx: &ResolveContext, url: &Url, final_url: &Url) -> Res
     })
 }
 
-pub(crate) async fn fetch_page_meta(ctx: &ResolveContext, url: &Url) -> Result<html::PageMeta, PmhError> {
+pub(crate) async fn fetch_page_meta(
+    ctx: &ResolveContext,
+    url: &Url,
+) -> Result<html::PageMeta, PmhError> {
     let (resp, _) = get_following_redirects(&ctx.client, url, &HeaderMap::new(), &ctx.net).await?;
     if !resp.status().is_success() {
         return Err(status_to_error(resp.status(), resp.headers()));

@@ -6,7 +6,10 @@ use rusqlite::{Connection, OpenFlags};
 use std::path::{Path, PathBuf};
 
 pub fn pending_restore_path(live: &Path) -> PathBuf {
-    let mut name = live.file_name().map(|n| n.to_os_string()).unwrap_or_default();
+    let mut name = live
+        .file_name()
+        .map(|n| n.to_os_string())
+        .unwrap_or_default();
     name.push(".restore-pending");
     live.with_file_name(name)
 }
@@ -70,15 +73,30 @@ mod tests {
         let backup = dir.path().join("backup.db");
         {
             let db = Database::open(&live).unwrap();
-            db.insert_job(&new_job("old".into(), "https://x.test/a".into(), "a".into(), "d".into())).unwrap();
+            db.insert_job(&new_job(
+                "old".into(),
+                "https://x.test/a".into(),
+                "a".into(),
+                "d".into(),
+            ))
+            .unwrap();
             db.backup_to(&backup).unwrap();
-            db.insert_job(&new_job("newer".into(), "https://x.test/b".into(), "b".into(), "d".into())).unwrap();
+            db.insert_job(&new_job(
+                "newer".into(),
+                "https://x.test/b".into(),
+                "b".into(),
+                "d".into(),
+            ))
+            .unwrap();
         }
         std::fs::copy(&backup, pending_restore_path(&live)).unwrap();
         assert!(apply_pending_restore(&live).unwrap());
         let db = Database::open(&live).unwrap();
         assert!(db.get_job("old").unwrap().is_some());
-        assert!(db.get_job("newer").unwrap().is_none(), "post-backup data is gone after restore");
+        assert!(
+            db.get_job("newer").unwrap().is_none(),
+            "post-backup data is gone after restore"
+        );
         let kept = std::fs::read_dir(dir.path())
             .unwrap()
             .filter_map(|e| e.ok())

@@ -73,7 +73,7 @@ pub fn file_name_from_content_disposition(value: &str) -> Option<String> {
 
 /// Last path segment of a URL, percent-decoded.
 pub fn file_name_from_url(url: &url::Url) -> Option<String> {
-    let seg = url.path_segments()?.filter(|s| !s.is_empty()).last()?;
+    let seg = url.path_segments()?.rfind(|s| !s.is_empty())?;
     let d = percent_decode(seg);
     if d.is_empty() {
         None

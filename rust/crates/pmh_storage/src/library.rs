@@ -70,7 +70,8 @@ pub struct Playlist {
     pub item_count: u32,
 }
 
-const MCOLS: &str = "id,path,file_name,media_type,mime_type,size_bytes,modified_at,added_at,title,artist,album,\
+const MCOLS: &str =
+    "id,path,file_name,media_type,mime_type,size_bytes,modified_at,added_at,title,artist,album,\
 duration_ms,favorite,missing,quick_hash,position_ms,last_played_at,source_url";
 
 fn row_to_media(r: &Row) -> rusqlite::Result<MediaRecord> {
@@ -123,20 +124,32 @@ impl Database {
                 m.source_url,
             ],
         )?;
-        Ok(conn.query_row("SELECT id FROM media_files WHERE path=?1", [&m.path], |r| r.get(0))?)
+        Ok(
+            conn.query_row("SELECT id FROM media_files WHERE path=?1", [&m.path], |r| {
+                r.get(0)
+            })?,
+        )
     }
 
     pub fn get_media(&self, id: i64) -> Result<Option<MediaRecord>> {
         Ok(self
             .lock()
-            .query_row(&format!("SELECT {MCOLS} FROM media_files WHERE id=?1"), [id], row_to_media)
+            .query_row(
+                &format!("SELECT {MCOLS} FROM media_files WHERE id=?1"),
+                [id],
+                row_to_media,
+            )
             .optional()?)
     }
 
     pub fn get_media_by_path(&self, path: &str) -> Result<Option<MediaRecord>> {
         Ok(self
             .lock()
-            .query_row(&format!("SELECT {MCOLS} FROM media_files WHERE path=?1"), [path], row_to_media)
+            .query_row(
+                &format!("SELECT {MCOLS} FROM media_files WHERE path=?1"),
+                [path],
+                row_to_media,
+            )
             .optional()?)
     }
 
@@ -153,9 +166,19 @@ impl Database {
         if !q.include_missing {
             sql.push_str(" AND missing=0");
         }
-        if let Some(s) = q.search.as_ref().map(|s| s.trim()).filter(|s| !s.is_empty()) {
+        if let Some(s) = q
+            .search
+            .as_ref()
+            .map(|s| s.trim())
+            .filter(|s| !s.is_empty())
+        {
             sql.push_str(" AND (file_name LIKE ? ESCAPE '\\' OR title LIKE ? ESCAPE '\\' OR artist LIKE ? ESCAPE '\\' OR album LIKE ? ESCAPE '\\')");
-            let pat = format!("%{}%", s.replace('\\', "\\\\").replace('%', "\\%").replace('_', "\\_"));
+            let pat = format!(
+                "%{}%",
+                s.replace('\\', "\\\\")
+                    .replace('%', "\\%")
+                    .replace('_', "\\_")
+            );
             for _ in 0..4 {
                 args.push(pat.clone().into());
             }
@@ -176,7 +199,10 @@ impl Database {
     }
 
     pub fn set_favorite(&self, id: i64, fav: bool) -> Result<()> {
-        self.lock().execute("UPDATE media_files SET favorite=?2 WHERE id=?1", params![id, fav as i64])?;
+        self.lock().execute(
+            "UPDATE media_files SET favorite=?2 WHERE id=?1",
+            params![id, fav as i64],
+        )?;
         Ok(())
     }
 
@@ -197,13 +223,17 @@ impl Database {
     }
 
     pub fn set_missing(&self, id: i64, missing: bool) -> Result<()> {
-        self.lock().execute("UPDATE media_files SET missing=?2 WHERE id=?1", params![id, missing as i64])?;
+        self.lock().execute(
+            "UPDATE media_files SET missing=?2 WHERE id=?1",
+            params![id, missing as i64],
+        )?;
         Ok(())
     }
 
     /// Removes only the library record; never touches the file on disk.
     pub fn delete_media_record(&self, id: i64) -> Result<()> {
-        self.lock().execute("DELETE FROM media_files WHERE id=?1", [id])?;
+        self.lock()
+            .execute("DELETE FROM media_files WHERE id=?1", [id])?;
         Ok(())
     }
 
@@ -215,11 +245,15 @@ impl Database {
              (SELECT quick_hash,size_bytes FROM media_files WHERE missing=0 AND quick_hash IS NOT NULL GROUP BY quick_hash,size_bytes HAVING COUNT(*)>1) \
              ORDER BY quick_hash,size_bytes,path"
         ))?;
-        let rows = stmt.query_map([], row_to_media)?.collect::<rusqlite::Result<Vec<_>>>()?;
+        let rows = stmt
+            .query_map([], row_to_media)?
+            .collect::<rusqlite::Result<Vec<_>>>()?;
         let mut groups: Vec<Vec<MediaRecord>> = Vec::new();
         for r in rows {
             match groups.last_mut() {
-                Some(g) if g[0].quick_hash == r.quick_hash && g[0].size_bytes == r.size_bytes => g.push(r),
+                Some(g) if g[0].quick_hash == r.quick_hash && g[0].size_bytes == r.size_bytes => {
+                    g.push(r)
+                }
                 _ => groups.push(vec![r]),
             }
         }
@@ -230,17 +264,24 @@ impl Database {
 
     pub fn create_playlist(&self, name: &str) -> Result<i64> {
         let conn = self.lock();
-        conn.execute("INSERT INTO playlists (name,created_at) VALUES (?1,?2)", params![name.trim(), now_ms()])?;
+        conn.execute(
+            "INSERT INTO playlists (name,created_at) VALUES (?1,?2)",
+            params![name.trim(), now_ms()],
+        )?;
         Ok(conn.last_insert_rowid())
     }
 
     pub fn rename_playlist(&self, id: i64, name: &str) -> Result<()> {
-        self.lock().execute("UPDATE playlists SET name=?2 WHERE id=?1", params![id, name.trim()])?;
+        self.lock().execute(
+            "UPDATE playlists SET name=?2 WHERE id=?1",
+            params![id, name.trim()],
+        )?;
         Ok(())
     }
 
     pub fn delete_playlist(&self, id: i64) -> Result<()> {
-        self.lock().execute("DELETE FROM playlists WHERE id=?1", [id])?;
+        self.lock()
+            .execute("DELETE FROM playlists WHERE id=?1", [id])?;
         Ok(())
     }
 
@@ -251,7 +292,12 @@ impl Database {
              FROM playlists p ORDER BY p.name COLLATE NOCASE",
         )?;
         let rows = stmt.query_map([], |r| {
-            Ok(Playlist { id: r.get(0)?, name: r.get(1)?, created_at: r.get(2)?, item_count: r.get::<_, i64>(3)? as u32 })
+            Ok(Playlist {
+                id: r.get(0)?,
+                name: r.get(1)?,
+                created_at: r.get(2)?,
+                item_count: r.get::<_, i64>(3)? as u32,
+            })
         })?;
         Ok(rows.collect::<rusqlite::Result<Vec<_>>>()?)
     }
@@ -267,14 +313,19 @@ impl Database {
     }
 
     pub fn remove_playlist_item(&self, item_id: i64) -> Result<()> {
-        self.lock().execute("DELETE FROM playlist_items WHERE id=?1", [item_id])?;
+        self.lock()
+            .execute("DELETE FROM playlist_items WHERE id=?1", [item_id])?;
         Ok(())
     }
 
     /// Items in order, as `(item_id, media)`. Missing files are included so the user can see them.
     pub fn playlist_items(&self, playlist_id: i64) -> Result<Vec<(i64, MediaRecord)>> {
         let conn = self.lock();
-        let cols = MCOLS.split(',').map(|c| format!("m.{c}")).collect::<Vec<_>>().join(",");
+        let cols = MCOLS
+            .split(',')
+            .map(|c| format!("m.{c}"))
+            .collect::<Vec<_>>()
+            .join(",");
         let mut stmt = conn.prepare(&format!(
             "SELECT i.id,{cols} FROM playlist_items i JOIN media_files m ON m.id=i.media_id \
              WHERE i.playlist_id=?1 ORDER BY i.position,i.id"
@@ -308,19 +359,31 @@ impl Database {
     }
 
     /// Move an item to `new_index` (0-based) within its playlist and renumber positions.
-    pub fn move_playlist_item(&self, playlist_id: i64, item_id: i64, new_index: usize) -> Result<()> {
+    pub fn move_playlist_item(
+        &self,
+        playlist_id: i64,
+        item_id: i64,
+        new_index: usize,
+    ) -> Result<()> {
         let mut conn = self.lock();
         let tx = conn.transaction()?;
         let mut ids: Vec<i64> = {
-            let mut stmt = tx.prepare("SELECT id FROM playlist_items WHERE playlist_id=?1 ORDER BY position,id")?;
-            let v = stmt.query_map([playlist_id], |r| r.get(0))?.collect::<rusqlite::Result<Vec<_>>>()?;
+            let mut stmt = tx.prepare(
+                "SELECT id FROM playlist_items WHERE playlist_id=?1 ORDER BY position,id",
+            )?;
+            let v = stmt
+                .query_map([playlist_id], |r| r.get(0))?
+                .collect::<rusqlite::Result<Vec<_>>>()?;
             v
         };
         if let Some(cur) = ids.iter().position(|i| *i == item_id) {
             let id = ids.remove(cur);
             ids.insert(new_index.min(ids.len()), id);
             for (pos, id) in ids.iter().enumerate() {
-                tx.execute("UPDATE playlist_items SET position=?2 WHERE id=?1", params![id, pos as i64])?;
+                tx.execute(
+                    "UPDATE playlist_items SET position=?2 WHERE id=?1",
+                    params![id, pos as i64],
+                )?;
             }
         }
         tx.commit()?;
@@ -370,21 +433,50 @@ mod tests {
         let c_id = db.upsert_media(&c).unwrap();
         db.set_favorite(c_id, true).unwrap();
 
-        let audio = db.query_media(&MediaQuery { media_type: Some("audio".into()), ..Default::default() }).unwrap();
+        let audio = db
+            .query_media(&MediaQuery {
+                media_type: Some("audio".into()),
+                ..Default::default()
+            })
+            .unwrap();
         assert_eq!(audio.len(), 2);
-        let favs = db.query_media(&MediaQuery { favorites_only: true, ..Default::default() }).unwrap();
+        let favs = db
+            .query_media(&MediaQuery {
+                favorites_only: true,
+                ..Default::default()
+            })
+            .unwrap();
         assert_eq!(favs.len(), 1);
         // LIKE wildcards in user input are literal
-        let pct = db.query_media(&MediaQuery { search: Some("100%".into()), ..Default::default() }).unwrap();
+        let pct = db
+            .query_media(&MediaQuery {
+                search: Some("100%".into()),
+                ..Default::default()
+            })
+            .unwrap();
         assert_eq!(pct.len(), 1);
         assert_eq!(pct[0].id, a_id);
-        let any = db.query_media(&MediaQuery { search: Some("%".into()), ..Default::default() }).unwrap();
+        let any = db
+            .query_media(&MediaQuery {
+                search: Some("%".into()),
+                ..Default::default()
+            })
+            .unwrap();
         assert_eq!(any.len(), 1, "a lone % must not match everything");
         let by_size = db
-            .query_media(&MediaQuery { sort: Some(MediaSort::Size), descending: false, ..Default::default() })
+            .query_media(&MediaQuery {
+                sort: Some(MediaSort::Size),
+                descending: false,
+                ..Default::default()
+            })
             .unwrap();
         assert_eq!(by_size[0].id, c_id);
-        let by_name = db.query_media(&MediaQuery { sort: Some(MediaSort::Name), ..Default::default() }).unwrap();
+        let by_name = db
+            .query_media(&MediaQuery {
+                sort: Some(MediaSort::Name),
+                ..Default::default()
+            })
+            .unwrap();
         assert_eq!(by_name[0].file_name, "Alpha.mp3");
     }
 
@@ -394,15 +486,31 @@ mod tests {
         let id = db.upsert_media(&up("/m/a.mp3", "audio")).unwrap();
         db.set_missing(id, true).unwrap();
         assert!(db.query_media(&MediaQuery::default()).unwrap().is_empty());
-        assert_eq!(db.query_media(&MediaQuery { include_missing: true, ..Default::default() }).unwrap().len(), 1);
+        assert_eq!(
+            db.query_media(&MediaQuery {
+                include_missing: true,
+                ..Default::default()
+            })
+            .unwrap()
+            .len(),
+            1
+        );
         db.upsert_media(&up("/m/a.mp3", "audio")).unwrap();
-        assert!(!db.get_media(id).unwrap().unwrap().missing, "re-scan clears the missing flag");
+        assert!(
+            !db.get_media(id).unwrap().unwrap().missing,
+            "re-scan clears the missing flag"
+        );
     }
 
     #[test]
     fn duplicate_groups_use_hash_and_size() {
         let db = Database::open_in_memory().unwrap();
-        for (p, h, s) in [("/a/1.mp3", "H1", 10), ("/b/1.mp3", "H1", 10), ("/c/x.mp3", "H2", 10), ("/d/y.mp3", "H1", 11)] {
+        for (p, h, s) in [
+            ("/a/1.mp3", "H1", 10),
+            ("/b/1.mp3", "H1", 10),
+            ("/c/x.mp3", "H2", 10),
+            ("/d/y.mp3", "H1", 11),
+        ] {
             let mut m = up(p, "audio");
             m.quick_hash = Some(h.into());
             m.size_bytes = s;
@@ -425,15 +533,25 @@ mod tests {
             db.add_to_playlist(p, m).unwrap();
         }
         let items = db.playlist_items(p).unwrap();
-        assert_eq!(items.iter().map(|(_, m)| m.id).collect::<Vec<_>>(), vec![a, b, c]);
+        assert_eq!(
+            items.iter().map(|(_, m)| m.id).collect::<Vec<_>>(),
+            vec![a, b, c]
+        );
         db.move_playlist_item(p, items[2].0, 0).unwrap();
         let moved = db.playlist_items(p).unwrap();
-        assert_eq!(moved.iter().map(|(_, m)| m.id).collect::<Vec<_>>(), vec![c, a, b]);
+        assert_eq!(
+            moved.iter().map(|(_, m)| m.id).collect::<Vec<_>>(),
+            vec![c, a, b]
+        );
         assert_eq!(db.list_playlists().unwrap()[0].item_count, 3);
         db.remove_playlist_item(moved[0].0).unwrap();
         assert_eq!(db.playlist_items(p).unwrap().len(), 2);
         db.delete_media_record(a).unwrap();
-        assert_eq!(db.playlist_items(p).unwrap().len(), 1, "deleting media removes it from playlists");
+        assert_eq!(
+            db.playlist_items(p).unwrap().len(),
+            1,
+            "deleting media removes it from playlists"
+        );
         db.delete_playlist(p).unwrap();
         assert!(db.list_playlists().unwrap().is_empty());
     }

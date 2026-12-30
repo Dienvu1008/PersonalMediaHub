@@ -53,7 +53,10 @@ impl DownloadConfig {
             return Duration::from_secs(s).min(self.backoff_max);
         }
         let factor = 1u32.checked_shl(attempt.min(16)).unwrap_or(u32::MAX);
-        let d = self.backoff_base.saturating_mul(factor).min(self.backoff_max);
+        let d = self
+            .backoff_base
+            .saturating_mul(factor)
+            .min(self.backoff_max);
         // Light jitter (up to +20%) derived from the clock; avoids a rand dependency.
         let nanos = std::time::SystemTime::now()
             .duration_since(std::time::UNIX_EPOCH)

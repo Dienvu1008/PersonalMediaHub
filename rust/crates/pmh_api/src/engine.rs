@@ -11,7 +11,10 @@ pub fn remember_db_path(p: std::path::PathBuf) {
 }
 
 pub fn db_path() -> Result<std::path::PathBuf, String> {
-    DB_PATH.get().cloned().ok_or_else(|| "The engine is not initialised".to_string())
+    DB_PATH
+        .get()
+        .cloned()
+        .ok_or_else(|| "The engine is not initialised".to_string())
 }
 
 pub fn pending_restore_path(live: &std::path::Path) -> std::path::PathBuf {

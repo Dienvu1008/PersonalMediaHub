@@ -20,8 +20,16 @@ fn net() -> NetConfig {
     }
 }
 
-async fn ranged(h: HeaderMap, mime: &'static str, size: u64, extra: Option<(&'static str, &'static str)>) -> Response {
-    let mut b = Response::builder().header(header::CONTENT_TYPE, mime).header(header::ETAG, "\"v1\"").header(header::ACCEPT_RANGES, "bytes");
+async fn ranged(
+    h: HeaderMap,
+    mime: &'static str,
+    size: u64,
+    extra: Option<(&'static str, &'static str)>,
+) -> Response {
+    let mut b = Response::builder()
+        .header(header::CONTENT_TYPE, mime)
+        .header(header::ETAG, "\"v1\"")
+        .header(header::ACCEPT_RANGES, "bytes");
     if let Some((k, v)) = extra {
         b = b.header(k, v);
     }
@@ -32,7 +40,10 @@ async fn ranged(h: HeaderMap, mime: &'static str, size: u64, extra: Option<(&'st
             .body(Body::from(vec![0u8]))
             .unwrap()
     } else {
-        b.status(200).header(header::CONTENT_LENGTH, size).body(Body::from(vec![0u8; size as usize])).unwrap()
+        b.status(200)
+            .header(header::CONTENT_LENGTH, size)
+            .body(Body::from(vec![0u8; size as usize]))
+            .unwrap()
     }
 }
 
@@ -70,7 +81,10 @@ fn resolver() -> Resolver {
 #[tokio::test]
 async fn direct_audio_link_is_downloadable_with_size_and_resume() {
     let base = server().await;
-    let c = resolver().inspect(&format!("{base}/song.mp3")).await.unwrap();
+    let c = resolver()
+        .inspect(&format!("{base}/song.mp3"))
+        .await
+        .unwrap();
     assert_eq!(c.media_type, MediaType::Audio);
     assert_eq!(c.download, DownloadCapability::Direct);
     assert_eq!(c.playback, PlaybackCapability::LocalFile);
@@ -91,7 +105,10 @@ async fn content_disposition_name_is_sanitized() {
 #[tokio::test]
 async fn server_without_range_is_reported_as_not_resumable() {
     let base = server().await;
-    let c = resolver().inspect(&format!("{base}/plain.bin")).await.unwrap();
+    let c = resolver()
+        .inspect(&format!("{base}/plain.bin"))
+        .await
+        .unwrap();
     assert_eq!(c.formats[0].size_bytes, Some(300));
     assert_eq!(c.formats[0].supports_resume, Some(false));
     assert_eq!(c.media_type, MediaType::Other);
@@ -119,15 +136,31 @@ async fn html_page_is_not_offered_as_a_download() {
 #[tokio::test]
 async fn access_denied_is_an_error_not_a_candidate() {
     let base = server().await;
-    let e = resolver().inspect(&format!("{base}/forbidden")).await.unwrap_err();
+    let e = resolver()
+        .inspect(&format!("{base}/forbidden"))
+        .await
+        .unwrap_err();
     assert_eq!(e.kind, ErrorKind::AccessDenied);
 }
 
 #[tokio::test]
 async fn invalid_and_private_urls_are_rejected() {
-    let r = Resolver::with_defaults(build_client(&NetConfig { allow_private_hosts: false, ..net() }).unwrap(), NetConfig { allow_private_hosts: false, ..net() });
+    let r = Resolver::with_defaults(
+        build_client(&NetConfig {
+            allow_private_hosts: false,
+            ..net()
+        })
+        .unwrap(),
+        NetConfig {
+            allow_private_hosts: false,
+            ..net()
+        },
+    );
     assert!(r.inspect("ftp://example.com/a").await.is_err());
-    assert_eq!(r.inspect("http://127.0.0.1:1/a").await.unwrap_err().kind, ErrorKind::AccessDenied);
+    assert_eq!(
+        r.inspect("http://127.0.0.1:1/a").await.unwrap_err().kind,
+        ErrorKind::AccessDenied
+    );
 }
 
 struct AlwaysFails;
@@ -144,7 +177,10 @@ impl SourceAdapter for AlwaysFails {
         true
     }
     async fn inspect(&self, _: &ResolveContext, _: &Url) -> Result<MediaCandidate, PmhError> {
-        Err(PmhError::new(ErrorKind::Internal, "site changed its layout"))
+        Err(PmhError::new(
+            ErrorKind::Internal,
+            "site changed its layout",
+        ))
     }
 }
 
@@ -166,7 +202,11 @@ async fn adapters_can_be_disabled_independently() {
     r.register(Arc::new(GenericHttpAdapter));
     r.set_enabled("generic_http", false);
     let e = r.inspect(&format!("{base}/song.mp3")).await.unwrap_err();
-    assert_eq!(e.kind, ErrorKind::Internal, "only the broken adapter was left");
+    assert_eq!(
+        e.kind,
+        ErrorKind::Internal,
+        "only the broken adapter was left"
+    );
     r.set_enabled("generic_http", true);
     assert!(r.inspect(&format!("{base}/song.mp3")).await.is_ok());
     let infos = r.adapters();
@@ -193,7 +233,10 @@ async fn restricted_site_reports_playback_without_download() {
     assert_eq!(c.download, DownloadCapability::Unsupported);
     assert_eq!(c.playback, PlaybackCapability::EmbeddedOfficial);
     assert!(c.formats.is_empty());
-    assert_eq!(c.title, "Great & Song", "public page metadata is still shown");
+    assert_eq!(
+        c.title, "Great & Song",
+        "public page metadata is still shown"
+    );
     assert_eq!(c.restriction_reason.as_deref(), Some("Not allowed."));
 }
 

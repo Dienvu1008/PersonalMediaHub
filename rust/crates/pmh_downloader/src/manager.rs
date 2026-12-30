@@ -98,7 +98,11 @@ impl DownloadManager {
         Ok(Arc::new(Self {
             db,
             env,
-            shared: Mutex::new(Shared { running: HashMap::new(), max_concurrent: max, shutting_down: false }),
+            shared: Mutex::new(Shared {
+                running: HashMap::new(),
+                max_concurrent: max,
+                shutting_down: false,
+            }),
             events,
         }))
     }
@@ -116,10 +120,18 @@ impl DownloadManager {
     }
 
     fn emit(&self, job: &DownloadJob) {
-        let _ = self.events.send(JobEvent { job_id: job.id.clone(), state: job.state });
+        let _ = self.events.send(JobEvent {
+            job_id: job.id.clone(),
+            state: job.state,
+        });
     }
 
-    fn set_state(&self, id: &str, to: JobState, err: Option<(ErrorKind, &str)>) -> Result<DownloadJob, PmhError> {
+    fn set_state(
+        &self,
+        id: &str,
+        to: JobState,
+        err: Option<(ErrorKind, &str)>,
+    ) -> Result<DownloadJob, PmhError> {
         let j = self.db.transition(id, to, err).map_err(se)?;
         self.emit(&j);
         Ok(j)
@@ -139,7 +151,10 @@ impl DownloadManager {
         let url = parse_download_url(&req.url)?;
         pmh_net::check_hop(&url, self.env.cfg.allow_private_hosts)?;
         if req.dest_dir.trim().is_empty() {
-            return Err(PmhError::new(ErrorKind::Storage, "No destination folder was provided"));
+            return Err(PmhError::new(
+                ErrorKind::Storage,
+                "No destination folder was provided",
+            ));
         }
         if !req.allow_duplicate {
             if let Some(existing) = self.db.find_live_job_by_url(url.as_str()).map_err(se)? {
@@ -148,9 +163,17 @@ impl DownloadManager {
         }
         let (name, locked) = match &req.file_name {
             Some(n) if !n.trim().is_empty() => (sanitize_file_name(n), true),
-            _ => (sanitize_file_name(&file_name_from_url(&url).unwrap_or_default()), false),
+            _ => (
+                sanitize_file_name(&file_name_from_url(&url).unwrap_or_default()),
+                false,
+            ),
         };
-        let mut job = new_job(uuid::Uuid::new_v4().to_string(), url.to_string(), name, req.dest_dir.clone());
+        let mut job = new_job(
+            uuid::Uuid::new_v4().to_string(),
+            url.to_string(),
+            name,
+            req.dest_dir.clone(),
+        );
         job.priority = req.priority;
         job.speed_limit_bps = req.speed_limit_bps;
         job.name_locked = locked;
@@ -166,7 +189,10 @@ impl DownloadManager {
             return Ok(());
         }
         let job = self.require(id)?;
-        if matches!(job.state, JobState::Queued | JobState::Interrupted | JobState::Retrying) {
+        if matches!(
+            job.state,
+            JobState::Queued | JobState::Interrupted | JobState::Retrying
+        ) {
             // Interrupted -> Paused is not a legal edge; route through Queued.
             if job.state == JobState::Interrupted {
                 self.set_state(id, JobState::Queued, None)?;
@@ -201,9 +227,7 @@ impl DownloadManager {
         }
         let job = self.require(id)?;
         if !job.state.is_terminal() {
-            if job.state == JobState::Interrupted || job.state == JobState::Paused || job.state == JobState::Queued {
-                self.set_state(id, JobState::Cancelled, None)?;
-            } else if job.state.can_transition_to(JobState::Cancelled) {
+            if job.state.can_transition_to(JobState::Cancelled) {
                 self.set_state(id, JobState::Cancelled, None)?;
             }
             remove_partial(&job);
@@ -216,7 +240,10 @@ impl DownloadManager {
     pub fn remove(self: &Arc<Self>, id: &str, delete_file: bool) -> Result<(), PmhError> {
         let job = self.require(id)?;
         if self.lock().running.contains_key(id) {
-            return Err(PmhError::new(ErrorKind::Internal, "Cancel the download before removing it"));
+            return Err(PmhError::new(
+                ErrorKind::Internal,
+                "Cancel the download before removing it",
+            ));
         }
         remove_partial(&job);
         if delete_file && job.state == JobState::Completed {
@@ -265,10 +292,16 @@ impl DownloadManager {
                     speed = r.stats.speed();
                 }
                 let eta = match (job.total_bytes, speed > 1.0) {
-                    (Some(t), true) => Some((t.saturating_sub(job.downloaded_bytes) as f64 / speed).ceil() as u64),
+                    (Some(t), true) => {
+                        Some((t.saturating_sub(job.downloaded_bytes) as f64 / speed).ceil() as u64)
+                    }
                     _ => None,
                 };
-                JobSnapshot { job, speed_bps: speed, eta_secs: eta }
+                JobSnapshot {
+                    job,
+                    speed_bps: speed,
+                    eta_secs: eta,
+                }
             })
             .collect())
     }
@@ -290,7 +323,11 @@ impl DownloadManager {
                     Err(_) => return,
                 };
                 queued.retain(|j| !shared.running.contains_key(&j.id));
-                queued.sort_by(|a, b| b.priority.cmp(&a.priority).then(a.created_at.cmp(&b.created_at)));
+                queued.sort_by(|a, b| {
+                    b.priority
+                        .cmp(&a.priority)
+                        .then(a.created_at.cmp(&b.created_at))
+                });
                 match queued.first() {
                     Some(j) => j.id.clone(),
                     None => return,
@@ -307,7 +344,13 @@ impl DownloadManager {
         let (tx, rx) = watch::channel(Signal::Run);
         let job = self.set_state(id, JobState::Downloading, None)?;
         let stats = LiveStats::new(job.downloaded_bytes);
-        self.lock().running.insert(id.to_string(), Running { ctl: tx, stats: stats.clone() });
+        self.lock().running.insert(
+            id.to_string(),
+            Running {
+                ctl: tx,
+                stats: stats.clone(),
+            },
+        );
         let me = self.clone();
         let id = id.to_string();
         tokio::spawn(async move {
@@ -318,7 +361,12 @@ impl DownloadManager {
         Ok(())
     }
 
-    async fn run_job(self: &Arc<Self>, id: &str, mut rx: watch::Receiver<Signal>, stats: Arc<LiveStats>) {
+    async fn run_job(
+        self: &Arc<Self>,
+        id: &str,
+        mut rx: watch::Receiver<Signal>,
+        stats: Arc<LiveStats>,
+    ) {
         let mut retries = 0u32;
         loop {
             match run_transfer(&self.env, id, rx.clone(), stats.clone()).await {
@@ -339,7 +387,10 @@ impl DownloadManager {
                     }
                     let delay = self.env.cfg.backoff(retries, e.retry_after_secs);
                     retries += 1;
-                    if self.set_state(id, JobState::Retrying, Some((e.kind, &e.message))).is_err() {
+                    if self
+                        .set_state(id, JobState::Retrying, Some((e.kind, &e.message)))
+                        .is_err()
+                    {
                         return;
                     }
                     // Wait for the backoff, but react to pause/cancel immediately.
@@ -409,10 +460,24 @@ impl DownloadManager {
             match job.state {
                 JobState::Verifying => {
                     // Crash between publishing the file and recording completion?
-                    let published = job.final_path.as_deref().map(Path::new).and_then(|p| std::fs::metadata(p).ok());
-                    let temp_gone = job.temp_path.as_deref().map(|p| !Path::new(p).exists()).unwrap_or(true);
+                    let published = job
+                        .final_path
+                        .as_deref()
+                        .map(Path::new)
+                        .and_then(|p| std::fs::metadata(p).ok());
+                    let temp_gone = job
+                        .temp_path
+                        .as_deref()
+                        .map(|p| !Path::new(p).exists())
+                        .unwrap_or(true);
                     match published {
-                        Some(m) if temp_gone && job.total_bytes.map(|t| t == m.len()).unwrap_or(m.len() == job.downloaded_bytes) => {
+                        Some(m)
+                            if temp_gone
+                                && job
+                                    .total_bytes
+                                    .map(|t| t == m.len())
+                                    .unwrap_or(m.len() == job.downloaded_bytes) =>
+                        {
                             self.set_state(&job.id, JobState::Completed, None)?;
                             report.completed += 1;
                         }
@@ -423,15 +488,14 @@ impl DownloadManager {
                         }
                     }
                 }
-                JobState::Downloading | JobState::Retrying | JobState::Interrupted | JobState::Resolving => {
+                JobState::Downloading
+                | JobState::Retrying
+                | JobState::Interrupted
+                | JobState::Resolving => {
                     if job.state == JobState::Downloading || job.state == JobState::Retrying {
                         self.set_state(&job.id, JobState::Interrupted, None)?;
                     }
-                    if job.state == JobState::Resolving {
-                        self.set_state(&job.id, JobState::Queued, None)?;
-                    } else {
-                        self.set_state(&job.id, JobState::Queued, None)?;
-                    }
+                    self.set_state(&job.id, JobState::Queued, None)?;
                     // The partial file on disk is the source of truth for progress.
                     if let Some(t) = &job.temp_path {
                         if let Ok(m) = std::fs::metadata(t) {
@@ -441,7 +505,11 @@ impl DownloadManager {
                     report.requeued += 1;
                 }
                 JobState::Completed => {
-                    let missing = job.final_path.as_deref().map(|p| !Path::new(p).exists()).unwrap_or(true);
+                    let missing = job
+                        .final_path
+                        .as_deref()
+                        .map(|p| !Path::new(p).exists())
+                        .unwrap_or(true);
                     if missing {
                         report.missing_files += 1;
                     }

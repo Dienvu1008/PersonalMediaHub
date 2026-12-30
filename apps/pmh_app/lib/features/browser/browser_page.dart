@@ -502,10 +502,11 @@ class _TabView extends StatelessWidget {
           host._refreshState(tab);
         }
       },
-      onDownloadStartRequest: (c, req) {
-        // The page started a file download: hand the link to the common intake so the
-        // resolver and download engine handle it (resume, queue, notifications).
+      onDownloadStarting: (c, req) {
+        // The page started a file download: cancel the WebView's own download and hand the link
+        // to the common intake so the resolver and download engine handle it (resume, queue).
         host._sendToDownloader(req.url.toString());
+        return DownloadStartResponse(handled: true, action: DownloadStartResponseAction.CANCEL);
       },
     );
   }

@@ -105,7 +105,8 @@ const MIGRATIONS: &[&str] = &[
         position    INTEGER NOT NULL
     );
     CREATE INDEX idx_playlist_items ON playlist_items(playlist_id, position);
-    "#,];
+    "#,
+];
 
 pub fn latest_version() -> i64 {
     MIGRATIONS.len() as i64

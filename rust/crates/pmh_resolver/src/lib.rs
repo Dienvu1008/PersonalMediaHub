@@ -72,7 +72,10 @@ impl Resolver {
 
     /// Adapters are consulted in registration order.
     pub fn register(&self, a: Arc<dyn SourceAdapter>) {
-        self.adapters.write().unwrap_or_else(|p| p.into_inner()).push(a);
+        self.adapters
+            .write()
+            .unwrap_or_else(|p| p.into_inner())
+            .push(a);
     }
 
     pub fn set_enabled(&self, id: &str, enabled: bool) {
@@ -90,7 +93,11 @@ impl Resolver {
             .read()
             .unwrap_or_else(|p| p.into_inner())
             .iter()
-            .map(|a| AdapterInfo { id: a.id().into(), name: a.name().into(), enabled: !d.contains(a.id()) })
+            .map(|a| AdapterInfo {
+                id: a.id().into(),
+                name: a.name().into(),
+                enabled: !d.contains(a.id()),
+            })
             .collect()
     }
 
@@ -111,7 +118,10 @@ impl Resolver {
                 .collect()
         };
         if candidates.is_empty() {
-            return Err(PmhError::new(ErrorKind::UnsupportedSource, "No source adapter is available for this link"));
+            return Err(PmhError::new(
+                ErrorKind::UnsupportedSource,
+                "No source adapter is available for this link",
+            ));
         }
 
         let mut last_err = None;
@@ -123,7 +133,10 @@ impl Resolver {
                     last_err = Some(e);
                 }
                 Err(_) => {
-                    last_err = Some(PmhError::new(ErrorKind::Network, format!("{} did not answer in time", a.name())));
+                    last_err = Some(PmhError::new(
+                        ErrorKind::Network,
+                        format!("{} did not answer in time", a.name()),
+                    ));
                 }
             }
         }

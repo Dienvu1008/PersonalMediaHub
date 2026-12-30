@@ -144,10 +144,16 @@ pub async fn init_engine(config: EngineConfig) -> Result<RecoveryInfo, String> {
     }
     crate::engine::remember_db_path(path.clone());
     // A restore staged by the previous session is applied before the database is opened.
-    pmh_storage::apply_pending_restore(&path).map_err(|e| format!("Could not apply the staged backup: {e}"))?;
+    pmh_storage::apply_pending_restore(&path)
+        .map_err(|e| format!("Could not apply the staged backup: {e}"))?;
     let db = Arc::new(Database::open(&path).map_err(|e| e.to_string())?);
     let allow_private = config.allow_private_network
-        || db.get_setting("allow_private_network").ok().flatten().as_deref() == Some("true");
+        || db
+            .get_setting("allow_private_network")
+            .ok()
+            .flatten()
+            .as_deref()
+            == Some("true");
     let cfg = DownloadConfig {
         allow_private_hosts: allow_private,
         max_concurrent: config.max_concurrent.max(1) as usize,
@@ -162,7 +168,11 @@ pub async fn init_engine(config: EngineConfig) -> Result<RecoveryInfo, String> {
     let manager = DownloadManager::new(db, cfg).map_err(|e| e.message)?;
     let report = manager.recover().map_err(|e| e.message)?;
     crate::engine::set(Arc::new(crate::engine::Engine { manager, resolver }))?;
-    Ok(RecoveryInfo { requeued: report.requeued, completed: report.completed, missing_files: report.missing_files })
+    Ok(RecoveryInfo {
+        requeued: report.requeued,
+        completed: report.completed,
+        missing_files: report.missing_files,
+    })
 }
 
 /// Stop transfers and keep partial files so they resume on the next start.
@@ -194,11 +204,19 @@ pub async fn add_download(
         .snapshot(&job.id)
         .map_err(|e| e.message)?
         .ok_or_else(|| "download vanished".to_string())?;
-    Ok(AddResult { download: snap.into(), duplicate })
+    Ok(AddResult {
+        download: snap.into(),
+        duplicate,
+    })
 }
 
 pub async fn list_downloads() -> Result<Vec<DownloadView>, String> {
-    Ok(engine()?.snapshots().map_err(|e| e.message)?.into_iter().map(Into::into).collect())
+    Ok(engine()?
+        .snapshots()
+        .map_err(|e| e.message)?
+        .into_iter()
+        .map(Into::into)
+        .collect())
 }
 
 pub async fn pause_download(id: String) -> Result<(), String> {
@@ -223,7 +241,9 @@ pub async fn remove_download(id: String, delete_file: bool) -> Result<(), String
 }
 
 pub async fn set_download_priority(id: String, priority: i32) -> Result<(), String> {
-    engine()?.set_priority(&id, JobPriority::from_i64(priority as i64)).map_err(|e| e.message)
+    engine()?
+        .set_priority(&id, JobPriority::from_i64(priority as i64))
+        .map_err(|e| e.message)
 }
 
 pub async fn set_max_concurrent_downloads(n: u32) -> Result<(), String> {
@@ -238,11 +258,17 @@ pub async fn set_global_speed_limit(bps: u64) -> Result<(), String> {
 }
 
 pub async fn get_setting(key: String) -> Result<Option<String>, String> {
-    engine()?.database().get_setting(&key).map_err(|e| e.to_string())
+    engine()?
+        .database()
+        .get_setting(&key)
+        .map_err(|e| e.to_string())
 }
 
 pub async fn set_setting(key: String, value: String) -> Result<(), String> {
-    engine()?.database().set_setting(&key, &value).map_err(|e| e.to_string())
+    engine()?
+        .database()
+        .set_setting(&key, &value)
+        .map_err(|e| e.to_string())
 }
 
 /// Stream of the full download list. Emits every 500 ms while anything is active
@@ -254,8 +280,16 @@ pub async fn watch_downloads(sink: StreamSink<Vec<DownloadView>>) -> Result<(), 
     loop {
         let snaps = m.snapshots().map_err(|e| e.message)?;
         let active = snaps.iter().any(|s| s.job.state.is_active());
-        let fingerprint: Vec<_> =
-            snaps.iter().map(|s| (s.job.id.clone(), DownloadState::from(s.job.state), s.job.downloaded_bytes)).collect();
+        let fingerprint: Vec<_> = snaps
+            .iter()
+            .map(|s| {
+                (
+                    s.job.id.clone(),
+                    DownloadState::from(s.job.state),
+                    s.job.downloaded_bytes,
+                )
+            })
+            .collect();
         if active || last.as_ref() != Some(&fingerprint) {
             let views: Vec<DownloadView> = snaps.into_iter().map(Into::into).collect();
             if sink.add(views).is_err() {

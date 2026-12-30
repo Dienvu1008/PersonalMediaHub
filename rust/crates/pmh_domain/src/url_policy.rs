@@ -8,9 +8,8 @@ use url::{Host, Url};
 /// embedded credentials are accepted.
 pub fn parse_download_url(raw: &str) -> Result<Url, PmhError> {
     let raw = raw.trim();
-    let url = Url::parse(raw).map_err(|e| {
-        PmhError::new(ErrorKind::UnsupportedSource, format!("Invalid URL: {e}"))
-    })?;
+    let url = Url::parse(raw)
+        .map_err(|e| PmhError::new(ErrorKind::UnsupportedSource, format!("Invalid URL: {e}")))?;
     match url.scheme() {
         "http" | "https" => {}
         other => {
@@ -21,7 +20,10 @@ pub fn parse_download_url(raw: &str) -> Result<Url, PmhError> {
         }
     }
     if url.host_str().is_none() {
-        return Err(PmhError::new(ErrorKind::UnsupportedSource, "URL has no host"));
+        return Err(PmhError::new(
+            ErrorKind::UnsupportedSource,
+            "URL has no host",
+        ));
     }
     if !url.username().is_empty() || url.password().is_some() {
         return Err(PmhError::new(
@@ -106,7 +108,11 @@ mod tests {
         ] {
             assert!(host_literal_is_private(&Url::parse(u).unwrap()), "{u}");
         }
-        for u in ["http://8.8.8.8/", "https://example.com/", "http://[2001:db8::1]/"] {
+        for u in [
+            "http://8.8.8.8/",
+            "https://example.com/",
+            "http://[2001:db8::1]/",
+        ] {
             assert!(!host_literal_is_private(&Url::parse(u).unwrap()), "{u}");
         }
     }

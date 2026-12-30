@@ -2,12 +2,14 @@
 //! verification and atomic publication.
 
 use crate::config::DownloadConfig;
-use pmh_net::*;
 use crate::rate::RateLimiter;
 use futures_util::StreamExt;
-use pmh_domain::filename::{extension_for_mime, file_name_from_content_disposition, sanitize_file_name};
+use pmh_domain::filename::{
+    extension_for_mime, file_name_from_content_disposition, sanitize_file_name,
+};
 use pmh_domain::url_policy::parse_download_url;
 use pmh_domain::{DownloadJob, ErrorKind, JobState, PmhError};
+use pmh_net::*;
 use pmh_storage::{Database, JobMeta};
 use reqwest::header::{
     HeaderMap, ACCEPT_RANGES, CONTENT_DISPOSITION, CONTENT_ENCODING, CONTENT_LENGTH, CONTENT_RANGE,
@@ -63,7 +65,11 @@ impl LiveStats {
     pub fn new(initial: u64) -> Arc<Self> {
         Arc::new(Self {
             downloaded: AtomicU64::new(initial),
-            sample: Mutex::new(Sample { at: Instant::now(), bytes: initial, speed: 0.0 }),
+            sample: Mutex::new(Sample {
+                at: Instant::now(),
+                bytes: initial,
+                speed: 0.0,
+            }),
         })
     }
 
@@ -77,7 +83,11 @@ impl LiveStats {
         let dt = s.at.elapsed().as_secs_f64();
         if dt >= 0.5 {
             let inst = n.saturating_sub(s.bytes) as f64 / dt;
-            s.speed = if s.speed == 0.0 { inst } else { 0.7 * s.speed + 0.3 * inst };
+            s.speed = if s.speed == 0.0 {
+                inst
+            } else {
+                0.7 * s.speed + 0.3 * inst
+            };
             s.at = Instant::now();
             s.bytes = n;
         }
@@ -99,14 +109,20 @@ pub(crate) fn temp_path_for(job: &DownloadJob) -> PathBuf {
         Some(p) => PathBuf::from(p),
         None => {
             let short: String = job.id.chars().take(8).collect();
-            Path::new(&job.dest_dir).join(format!("{}.{}.part", sanitize_file_name(&job.file_name), short))
+            Path::new(&job.dest_dir).join(format!(
+                "{}.{}.part",
+                sanitize_file_name(&job.file_name),
+                short
+            ))
         }
     }
 }
 
 fn io_err(e: std::io::Error, what: &str) -> PmhError {
     let kind = match e.kind() {
-        std::io::ErrorKind::StorageFull | std::io::ErrorKind::QuotaExceeded => ErrorKind::InsufficientStorage,
+        std::io::ErrorKind::StorageFull | std::io::ErrorKind::QuotaExceeded => {
+            ErrorKind::InsufficientStorage
+        }
         std::io::ErrorKind::PermissionDenied => ErrorKind::PlatformRestriction,
         _ => ErrorKind::Storage,
     };
@@ -134,9 +150,11 @@ pub(crate) async fn run_transfer(
     mut ctl: watch::Receiver<Signal>,
     stats: Arc<LiveStats>,
 ) -> Result<TransferEnd, PmhError> {
-    let mut job = env.db.get_job(job_id).map_err(db_err)?.ok_or_else(|| {
-        PmhError::new(ErrorKind::Internal, "job disappeared")
-    })?;
+    let mut job = env
+        .db
+        .get_job(job_id)
+        .map_err(db_err)?
+        .ok_or_else(|| PmhError::new(ErrorKind::Internal, "job disappeared"))?;
     let url = parse_download_url(&job.url)?;
     check_hop(&url, env.cfg.allow_private_hosts)?;
 
@@ -146,18 +164,29 @@ pub(crate) async fn run_transfer(
     let temp = temp_path_for(&job);
     if job.temp_path.is_none() {
         env.db
-            .update_meta(&job.id, &JobMeta { temp_path: Some(Some(temp.to_string_lossy().into())), ..Default::default() })
+            .update_meta(
+                &job.id,
+                &JobMeta {
+                    temp_path: Some(Some(temp.to_string_lossy().into())),
+                    ..Default::default()
+                },
+            )
             .map_err(db_err)?;
         job.temp_path = Some(temp.to_string_lossy().into());
     }
 
-    let mut part_len = tokio::fs::metadata(&temp).await.map(|m| m.len()).unwrap_or(0);
+    let mut part_len = tokio::fs::metadata(&temp)
+        .await
+        .map(|m| m.len())
+        .unwrap_or(0);
 
     // A complete partial file left by a crash right before verification.
     if let Some(total) = job.total_bytes {
         if part_len == total && total > 0 {
             stats.set(part_len);
-            return finalize(env, &job, &temp, part_len).await.map(|_| TransferEnd::Completed);
+            return finalize(env, &job, &temp, part_len)
+                .await
+                .map(|_| TransferEnd::Completed);
         }
         if part_len > total {
             part_len = 0; // corrupt, restart
@@ -165,7 +194,8 @@ pub(crate) async fn run_transfer(
     }
 
     // Round 0 tries to resume; round 1 is a clean restart if that is unsafe.
-    let mut allow_resume = part_len > 0 && job.accepts_ranges != Some(false) && validator(&job).is_some();
+    let mut allow_resume =
+        part_len > 0 && job.accepts_ranges != Some(false) && validator(&job).is_some();
     for round in 0..2 {
         let mut headers = HeaderMap::new();
         let mut start = 0u64;
@@ -193,7 +223,9 @@ pub(crate) async fn run_transfer(
         let (resp, _final_url) = match sent {
             Ok(v) => v,
             Err(e) => {
-                let _ = env.db.end_attempt(attempt, start, None, "error", Some(&e.message));
+                let _ = env
+                    .db
+                    .end_attempt(attempt, start, None, "error", Some(&e.message));
                 return Err(e);
             }
         };
@@ -201,7 +233,9 @@ pub(crate) async fn run_transfer(
         let rh = resp.headers().clone();
 
         if status == StatusCode::RANGE_NOT_SATISFIABLE {
-            let _ = env.db.end_attempt(attempt, start, Some(416), "range_not_satisfiable", None);
+            let _ = env
+                .db
+                .end_attempt(attempt, start, Some(416), "range_not_satisfiable", None);
             if round == 0 && allow_resume {
                 allow_resume = false;
                 continue;
@@ -210,7 +244,13 @@ pub(crate) async fn run_transfer(
         }
         if !(status == StatusCode::OK || status == StatusCode::PARTIAL_CONTENT) {
             let e = status_to_error(status, &rh);
-            let _ = env.db.end_attempt(attempt, start, Some(status.as_u16()), "http_error", Some(&e.message));
+            let _ = env.db.end_attempt(
+                attempt,
+                start,
+                Some(status.as_u16()),
+                "http_error",
+                Some(&e.message),
+            );
             return Err(e);
         }
 
@@ -226,7 +266,13 @@ pub(crate) async fn run_transfer(
                     if let (Some(t), Some(expected)) = (cr.total, job.total_bytes) {
                         if t != expected {
                             // Source changed size: do not splice two versions.
-                            let _ = env.db.end_attempt(attempt, start, Some(206), "source_changed", None);
+                            let _ = env.db.end_attempt(
+                                attempt,
+                                start,
+                                Some(206),
+                                "source_changed",
+                                None,
+                            );
                             if round == 0 {
                                 allow_resume = false;
                                 continue;
@@ -235,7 +281,9 @@ pub(crate) async fn run_transfer(
                     }
                 }
                 _ => {
-                    let _ = env.db.end_attempt(attempt, start, Some(206), "bad_content_range", None);
+                    let _ =
+                        env.db
+                            .end_attempt(attempt, start, Some(206), "bad_content_range", None);
                     if round == 0 && allow_resume {
                         allow_resume = false;
                         continue;
@@ -246,7 +294,9 @@ pub(crate) async fn run_transfer(
                     ));
                 }
             }
-        } else if let Some(len) = header_str(&rh, CONTENT_LENGTH).and_then(|v| v.parse::<u64>().ok()) {
+        } else if let Some(len) =
+            header_str(&rh, CONTENT_LENGTH).and_then(|v| v.parse::<u64>().ok())
+        {
             // 200: full body (also when a resume attempt was ignored or the source changed).
             total = Some(len);
         }
@@ -259,10 +309,22 @@ pub(crate) async fn run_transfer(
             total = None;
         }
 
-        let mime = header_str(&rh, CONTENT_TYPE).map(|v| v.split(';').next().unwrap_or("").trim().to_ascii_lowercase());
+        let mime = header_str(&rh, CONTENT_TYPE).map(|v| {
+            v.split(';')
+                .next()
+                .unwrap_or("")
+                .trim()
+                .to_ascii_lowercase()
+        });
         if let Some(m) = &mime {
             if m == "text/html" && looks_like_binary_name(&job.file_name, &job.url) {
-                let _ = env.db.end_attempt(attempt, start, Some(status.as_u16()), "html_instead_of_file", None);
+                let _ = env.db.end_attempt(
+                    attempt,
+                    start,
+                    Some(status.as_u16()),
+                    "html_instead_of_file",
+                    None,
+                );
                 return Err(PmhError::new(
                     ErrorKind::InvalidMedia,
                     "The server returned a web page instead of a file. The link may require sign-in or have expired.",
@@ -271,7 +333,9 @@ pub(crate) async fn run_transfer(
         }
 
         let accepts = status == StatusCode::PARTIAL_CONTENT
-            || header_str(&rh, ACCEPT_RANGES).map(|v| v.eq_ignore_ascii_case("bytes")).unwrap_or(false);
+            || header_str(&rh, ACCEPT_RANGES)
+                .map(|v| v.eq_ignore_ascii_case("bytes"))
+                .unwrap_or(false);
         let mut meta = JobMeta {
             total_bytes: Some(total),
             etag: Some(header_str(&rh, ETAG)),
@@ -281,7 +345,9 @@ pub(crate) async fn run_transfer(
             ..Default::default()
         };
         if !job.name_locked && write_from == 0 {
-            if let Some(n) = header_str(&rh, CONTENT_DISPOSITION).and_then(|v| file_name_from_content_disposition(&v)) {
+            if let Some(n) = header_str(&rh, CONTENT_DISPOSITION)
+                .and_then(|v| file_name_from_content_disposition(&v))
+            {
                 let n = sanitize_file_name(&n);
                 meta.file_name = Some(n.clone());
                 job.file_name = n;
@@ -305,10 +371,20 @@ pub(crate) async fn run_transfer(
             let dir = PathBuf::from(&job.dest_dir);
             if let Ok(avail) = fs4::available_space(&dir) {
                 if need.saturating_add(env.cfg.disk_margin_bytes) > avail {
-                    let _ = env.db.end_attempt(attempt, write_from, Some(status.as_u16()), "no_space", None);
+                    let _ = env.db.end_attempt(
+                        attempt,
+                        write_from,
+                        Some(status.as_u16()),
+                        "no_space",
+                        None,
+                    );
                     return Err(PmhError::new(
                         ErrorKind::InsufficientStorage,
-                        format!("Not enough free space: {} MB needed, {} MB available", need / 1_048_576, avail / 1_048_576),
+                        format!(
+                            "Not enough free space: {} MB needed, {} MB available",
+                            need / 1_048_576,
+                            avail / 1_048_576
+                        ),
                     ));
                 }
             }
@@ -317,12 +393,18 @@ pub(crate) async fn run_transfer(
         // Open the partial file positioned at `write_from`.
         let mut file = tokio::fs::OpenOptions::new()
             .create(true)
+            // Existing bytes are kept; set_len below trims to the resume offset.
+            .truncate(false)
             .write(true)
             .open(&temp)
             .await
             .map_err(|e| io_err(e, "Cannot open the temporary file"))?;
-        file.set_len(write_from).await.map_err(|e| io_err(e, "Cannot prepare the temporary file"))?;
-        file.seek(std::io::SeekFrom::Start(write_from)).await.map_err(|e| io_err(e, "Cannot seek"))?;
+        file.set_len(write_from)
+            .await
+            .map_err(|e| io_err(e, "Cannot prepare the temporary file"))?;
+        file.seek(std::io::SeekFrom::Start(write_from))
+            .await
+            .map_err(|e| io_err(e, "Cannot seek"))?;
         let mut writer = BufWriter::with_capacity(256 * 1024, file);
 
         let job_limit = RateLimiter::new(job.speed_limit_bps);
@@ -375,11 +457,19 @@ pub(crate) async fn run_transfer(
         let _ = env.db.update_progress(&job.id, done);
 
         if let Some(sig) = stopped {
-            let _ = env.db.end_attempt(attempt, done, Some(status.as_u16()), "stopped", None);
+            let _ = env
+                .db
+                .end_attempt(attempt, done, Some(status.as_u16()), "stopped", None);
             return Ok(TransferEnd::Stopped(sig));
         }
         if let Some(e) = failure {
-            let _ = env.db.end_attempt(attempt, done, Some(status.as_u16()), "error", Some(&e.message));
+            let _ = env.db.end_attempt(
+                attempt,
+                done,
+                Some(status.as_u16()),
+                "error",
+                Some(&e.message),
+            );
             return Err(e);
         }
         if let Err(e) = synced {
@@ -389,21 +479,32 @@ pub(crate) async fn run_transfer(
         // Size validation.
         if let Some(t) = total {
             if done != t {
-                let _ = env.db.end_attempt(attempt, done, Some(status.as_u16()), "size_mismatch", None);
+                let _ =
+                    env.db
+                        .end_attempt(attempt, done, Some(status.as_u16()), "size_mismatch", None);
                 if done > t {
                     let _ = tokio::fs::remove_file(&temp).await;
                     let _ = env.db.reset_for_restart(&job.id);
                 }
                 return Err(PmhError::new(
                     ErrorKind::Network,
-                    format!("The download ended early or with the wrong size ({done} of {t} bytes)"),
+                    format!(
+                        "The download ended early or with the wrong size ({done} of {t} bytes)"
+                    ),
                 ));
             }
         }
-        let _ = env.db.end_attempt(attempt, done, Some(status.as_u16()), "ok", None);
-        return finalize(env, &job, &temp, done).await.map(|_| TransferEnd::Completed);
+        let _ = env
+            .db
+            .end_attempt(attempt, done, Some(status.as_u16()), "ok", None);
+        return finalize(env, &job, &temp, done)
+            .await
+            .map(|_| TransferEnd::Completed);
     }
-    Err(PmhError::new(ErrorKind::ResumeUnavailable, "Could not resume or restart the download"))
+    Err(PmhError::new(
+        ErrorKind::ResumeUnavailable,
+        "Could not resume or restart the download",
+    ))
 }
 
 async fn wait_for_stop(ctl: &mut watch::Receiver<Signal>) {
@@ -419,25 +520,51 @@ async fn wait_for_stop(ctl: &mut watch::Receiver<Signal>) {
 }
 
 fn looks_like_binary_name(file_name: &str, url: &str) -> bool {
-    let name = file_name.rsplit('.').next().unwrap_or("").to_ascii_lowercase();
-    let from_url = url.split(['?', '#']).next().unwrap_or("").rsplit('.').next().unwrap_or("").to_ascii_lowercase();
+    let name = file_name
+        .rsplit('.')
+        .next()
+        .unwrap_or("")
+        .to_ascii_lowercase();
+    let from_url = url
+        .split(['?', '#'])
+        .next()
+        .unwrap_or("")
+        .rsplit('.')
+        .next()
+        .unwrap_or("")
+        .to_ascii_lowercase();
     const EXT: [&str; 20] = [
-        "mp3", "m4a", "flac", "wav", "ogg", "mp4", "mkv", "webm", "avi", "mov", "jpg", "jpeg", "png", "gif", "webp",
-        "zip", "7z", "rar", "pdf", "exe",
+        "mp3", "m4a", "flac", "wav", "ogg", "mp4", "mkv", "webm", "avi", "mov", "jpg", "jpeg",
+        "png", "gif", "webp", "zip", "7z", "rar", "pdf", "exe",
     ];
     EXT.contains(&name.as_str()) || EXT.contains(&from_url.as_str())
 }
 
 /// Verify and atomically publish the finished temp file.
-async fn finalize(env: &TransferEnv, job: &DownloadJob, temp: &Path, size: u64) -> Result<(), PmhError> {
-    env.db.transition(&job.id, JobState::Verifying, None).map_err(db_err)?;
+async fn finalize(
+    env: &TransferEnv,
+    job: &DownloadJob,
+    temp: &Path,
+    size: u64,
+) -> Result<(), PmhError> {
+    env.db
+        .transition(&job.id, JobState::Verifying, None)
+        .map_err(db_err)?;
 
-    let actual = tokio::fs::metadata(temp).await.map_err(|e| io_err(e, "Cannot read the downloaded file"))?.len();
+    let actual = tokio::fs::metadata(temp)
+        .await
+        .map_err(|e| io_err(e, "Cannot read the downloaded file"))?
+        .len();
     if actual != size {
-        return Err(PmhError::new(ErrorKind::InvalidMedia, "The downloaded file size does not match"));
+        return Err(PmhError::new(
+            ErrorKind::InvalidMedia,
+            "The downloaded file size does not match",
+        ));
     }
     if let Some(expected) = &job.expected_sha256 {
-        let got = sha256_file(temp).await.map_err(|e| io_err(e, "Cannot hash the downloaded file"))?;
+        let got = sha256_file(temp)
+            .await
+            .map_err(|e| io_err(e, "Cannot hash the downloaded file"))?;
         if !got.eq_ignore_ascii_case(expected) {
             let _ = tokio::fs::remove_file(temp).await;
             let _ = env.db.reset_for_restart(&job.id);
@@ -454,9 +581,17 @@ async fn finalize(env: &TransferEnv, job: &DownloadJob, temp: &Path, size: u64) 
         .await
         .map_err(|e| io_err(e, "Cannot create the destination file"))?;
     env.db
-        .update_meta(&job.id, &JobMeta { final_path: Some(Some(target.to_string_lossy().into())), ..Default::default() })
+        .update_meta(
+            &job.id,
+            &JobMeta {
+                final_path: Some(Some(target.to_string_lossy().into())),
+                ..Default::default()
+            },
+        )
         .map_err(db_err)?;
-    tokio::fs::rename(temp, &target).await.map_err(|e| io_err(e, "Cannot publish the downloaded file"))?;
+    tokio::fs::rename(temp, &target)
+        .await
+        .map_err(|e| io_err(e, "Cannot publish the downloaded file"))?;
     Ok(())
 }
 
@@ -481,15 +616,27 @@ async fn reserve_unique(dir: &Path, name: &str) -> std::io::Result<PathBuf> {
         _ => (name, ""),
     };
     for n in 0..10_000u32 {
-        let candidate = if n == 0 { name.to_string() } else { format!("{stem} ({n}){ext}") };
+        let candidate = if n == 0 {
+            name.to_string()
+        } else {
+            format!("{stem} ({n}){ext}")
+        };
         let path = dir.join(&candidate);
-        match tokio::fs::OpenOptions::new().write(true).create_new(true).open(&path).await {
+        match tokio::fs::OpenOptions::new()
+            .write(true)
+            .create_new(true)
+            .open(&path)
+            .await
+        {
             Ok(_) => return Ok(path),
             Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => continue,
             Err(e) => return Err(e),
         }
     }
-    Err(std::io::Error::new(std::io::ErrorKind::AlreadyExists, "too many files with the same name"))
+    Err(std::io::Error::new(
+        std::io::ErrorKind::AlreadyExists,
+        "too many files with the same name",
+    ))
 }
 
 #[cfg(test)]

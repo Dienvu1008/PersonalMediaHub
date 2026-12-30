@@ -109,7 +109,12 @@ impl From<MediaCandidate> for CandidateView {
 /// Describe what PMH can do with a link. Errors carry a user-readable message.
 pub async fn inspect_url(url: String) -> Result<CandidateView, String> {
     let engine = crate::engine::get()?;
-    engine.resolver.inspect(&url).await.map(Into::into).map_err(|e| e.message)
+    engine
+        .resolver
+        .inspect(&url)
+        .await
+        .map(Into::into)
+        .map_err(|e| e.message)
 }
 
 pub async fn list_adapters() -> Result<Vec<AdapterView>, String> {
@@ -118,7 +123,11 @@ pub async fn list_adapters() -> Result<Vec<AdapterView>, String> {
         .resolver
         .adapters()
         .into_iter()
-        .map(|a| AdapterView { id: a.id, name: a.name, enabled: a.enabled })
+        .map(|a| AdapterView {
+            id: a.id,
+            name: a.name,
+            enabled: a.enabled,
+        })
         .collect())
 }
 

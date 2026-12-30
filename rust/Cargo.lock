@@ -1196,6 +1196,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "pmh_media"
+version = "0.1.0"
+dependencies = [
+ "pmh_domain",
+ "serde_json",
+ "tempfile",
+ "thiserror",
+]
+
+[[package]]
 name = "pmh_metadata"
 version = "0.1.0"
 dependencies = [

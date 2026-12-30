@@ -1,0 +1,68 @@
+name: CI
+
+# Lightweight checks on every PR and push. Heavy platform builds live in build.yml.
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  rust:
+    name: Rust (fmt, clippy, tests)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: rust
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: rust
+      - run: cargo fmt --all --check
+      - run: cargo clippy --workspace --all-targets -- -D warnings
+      # Includes the local HTTP failure-simulation server tests (no internet needed).
+      - run: cargo test --workspace
+
+  flutter:
+    name: Flutter (analyze, unit and widget tests)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/pmh_app
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      - run: flutter analyze
+      - run: flutter test test
+
+  ffi-bindings:
+    name: FFI bindings are up to date
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: rust
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - run: cargo install flutter_rust_bridge_codegen --version 2.13.0 --locked
+      - working-directory: apps/pmh_app
+        run: |
+          flutter pub get
+          flutter_rust_bridge_codegen generate
+      - name: Fail if generated code changed
+        run: git diff --exit-code -- apps/pmh_app/lib/src/rust rust/crates/pmh_api/src/frb_generated.rs

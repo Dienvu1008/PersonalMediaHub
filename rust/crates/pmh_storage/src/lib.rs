@@ -269,7 +269,10 @@ impl Database {
             )?;
         }
         if let Some(v) = &m.etag {
-            tx.execute("UPDATE download_jobs SET etag=?2 WHERE id=?1", params![id, v])?;
+            tx.execute(
+                "UPDATE download_jobs SET etag=?2 WHERE id=?1",
+                params![id, v],
+            )?;
         }
         if let Some(v) = &m.last_modified {
             tx.execute(
@@ -458,7 +461,12 @@ impl Database {
             "SELECT id,url,title,visited_at FROM browser_history ORDER BY visited_at DESC, id DESC LIMIT ?1",
         )?;
         let rows = stmt.query_map([limit], |r| {
-            Ok(HistoryEntry { id: r.get(0)?, url: r.get(1)?, title: r.get(2)?, visited_at: r.get(3)? })
+            Ok(HistoryEntry {
+                id: r.get(0)?,
+                url: r.get(1)?,
+                title: r.get(2)?,
+                visited_at: r.get(3)?,
+            })
         })?;
         Ok(rows.collect::<rusqlite::Result<Vec<_>>>()?)
     }
@@ -469,7 +477,8 @@ impl Database {
     }
 
     pub fn delete_history_entry(&self, id: i64) -> Result<()> {
-        self.lock().execute("DELETE FROM browser_history WHERE id=?1", [id])?;
+        self.lock()
+            .execute("DELETE FROM browser_history WHERE id=?1", [id])?;
         Ok(())
     }
 
@@ -483,7 +492,8 @@ impl Database {
     }
 
     pub fn remove_bookmark(&self, url: &str) -> Result<()> {
-        self.lock().execute("DELETE FROM browser_bookmarks WHERE url=?1", [url])?;
+        self.lock()
+            .execute("DELETE FROM browser_bookmarks WHERE url=?1", [url])?;
         Ok(())
     }
 
@@ -500,7 +510,12 @@ impl Database {
         let mut stmt = conn
             .prepare("SELECT id,url,title,created_at FROM browser_bookmarks ORDER BY created_at DESC, id DESC")?;
         let rows = stmt.query_map([], |r| {
-            Ok(Bookmark { id: r.get(0)?, url: r.get(1)?, title: r.get(2)?, created_at: r.get(3)? })
+            Ok(Bookmark {
+                id: r.get(0)?,
+                url: r.get(1)?,
+                title: r.get(2)?,
+                created_at: r.get(3)?,
+            })
         })?;
         Ok(rows.collect::<rusqlite::Result<Vec<_>>>()?)
     }
@@ -539,7 +554,12 @@ mod tests {
     use super::*;
 
     fn job(id: &str) -> DownloadJob {
-        new_job(id.into(), "https://x.test/a.bin".into(), "a.bin".into(), "D:/dl".into())
+        new_job(
+            id.into(),
+            "https://x.test/a.bin".into(),
+            "a.bin".into(),
+            "D:/dl".into(),
+        )
     }
 
     #[test]
@@ -624,9 +644,15 @@ mod tests {
     fn live_job_lookup_ignores_failed_and_cancelled() {
         let db = Database::open_in_memory().unwrap();
         db.insert_job(&job("1")).unwrap();
-        assert!(db.find_live_job_by_url("https://x.test/a.bin").unwrap().is_some());
+        assert!(db
+            .find_live_job_by_url("https://x.test/a.bin")
+            .unwrap()
+            .is_some());
         db.transition("1", JobState::Cancelled, None).unwrap();
-        assert!(db.find_live_job_by_url("https://x.test/a.bin").unwrap().is_none());
+        assert!(db
+            .find_live_job_by_url("https://x.test/a.bin")
+            .unwrap()
+            .is_none());
     }
 
     #[test]
@@ -665,8 +691,13 @@ mod tests {
         {
             // Build a v1 database by hand.
             let conn = rusqlite::Connection::open(&p).unwrap();
-            conn.execute_batch(&format!("{}\nPRAGMA user_version=1;", crate::migrations::schema_for_test(1))).unwrap();
-            conn.execute("INSERT INTO app_settings(key,value) VALUES('k','v')", []).unwrap();
+            conn.execute_batch(&format!(
+                "{}\nPRAGMA user_version=1;",
+                crate::migrations::schema_for_test(1)
+            ))
+            .unwrap();
+            conn.execute("INSERT INTO app_settings(key,value) VALUES('k','v')", [])
+                .unwrap();
         }
         let db = Database::open(&p).unwrap();
         assert_eq!(db.schema_version().unwrap(), latest_version());

@@ -7,8 +7,8 @@ use axum::http::{header, HeaderMap, HeaderValue, StatusCode};
 use axum::response::{IntoResponse, Response};
 use axum::routing::get;
 use axum::Router;
-use pmh_downloader::{DownloadConfig, DownloadManager};
 use pmh_domain::{DownloadJob, JobState};
+use pmh_downloader::{DownloadConfig, DownloadManager};
 use pmh_storage::Database;
 use std::collections::HashMap;
 use std::sync::atomic::{AtomicU32, AtomicUsize, Ordering};
@@ -64,7 +64,10 @@ pub async fn start_server() -> TestServer {
     tokio::spawn(async move {
         axum::serve(listener, app).await.unwrap();
     });
-    TestServer { base: format!("http://{addr}"), state }
+    TestServer {
+        base: format!("http://{addr}"),
+        state,
+    }
 }
 
 fn etag(v: u32) -> String {
@@ -78,7 +81,11 @@ fn range_start(h: &HeaderMap) -> Option<u64> {
 }
 
 fn body_of(size: u64, from: u64, version: u32) -> Body {
-    Body::from((from..size).map(|i| byte_at(i, version)).collect::<Vec<u8>>())
+    Body::from(
+        (from..size)
+            .map(|i| byte_at(i, version))
+            .collect::<Vec<u8>>(),
+    )
 }
 
 async fn file(State(st): State<Arc<ServerState>>, Path(size): Path<u64>, h: HeaderMap) -> Response {
@@ -97,14 +104,21 @@ async fn file(State(st): State<Arc<ServerState>>, Path(size): Path<u64>, h: Head
     if partial {
         st.range_hits.fetch_add(1, Ordering::SeqCst);
         if start >= size {
-            return (StatusCode::RANGE_NOT_SATISFIABLE, [(header::CONTENT_RANGE, format!("bytes */{size}"))]).into_response();
+            return (
+                StatusCode::RANGE_NOT_SATISFIABLE,
+                [(header::CONTENT_RANGE, format!("bytes */{size}"))],
+            )
+                .into_response();
         }
         return Response::builder()
             .status(StatusCode::PARTIAL_CONTENT)
             .header(header::ETAG, tag)
             .header(header::ACCEPT_RANGES, "bytes")
             .header(header::CONTENT_TYPE, "application/octet-stream")
-            .header(header::CONTENT_RANGE, format!("bytes {start}-{}/{size}", size - 1))
+            .header(
+                header::CONTENT_RANGE,
+                format!("bytes {start}-{}/{size}", size - 1),
+            )
             .header(header::CONTENT_LENGTH, size - start)
             .body(body_of(size, start, v))
             .unwrap();
@@ -137,7 +151,10 @@ async fn flaky(
     Query(q): Query<HashMap<String, String>>,
     h: HeaderMap,
 ) -> Response {
-    let fail_after: u64 = q.get("fail_after").and_then(|v| v.parse().ok()).unwrap_or(size / 2);
+    let fail_after: u64 = q
+        .get("fail_after")
+        .and_then(|v| v.parse().ok())
+        .unwrap_or(size / 2);
     let times: usize = q.get("times").and_then(|v| v.parse().ok()).unwrap_or(1);
     let call = st.flaky_calls.fetch_add(1, Ordering::SeqCst);
     let start = range_start(&h).unwrap_or(0);
@@ -151,7 +168,10 @@ async fn flaky(
         .header(header::CONTENT_TYPE, "application/octet-stream")
         .header(header::CONTENT_LENGTH, remaining);
     b = if partial {
-        b.status(206).header(header::CONTENT_RANGE, format!("bytes {start}-{}/{size}", size - 1))
+        b.status(206).header(
+            header::CONTENT_RANGE,
+            format!("bytes {start}-{}/{size}", size - 1),
+        )
     } else {
         b.status(200)
     };
@@ -168,7 +188,12 @@ async fn flaky(
 }
 
 /// Streams `size` bytes in 1 KiB chunks with a delay between chunks (`delay_ms`, default 20).
-async fn slow(State(st): State<Arc<ServerState>>, Path(size): Path<u64>, Query(q): Query<HashMap<String, String>>, h: HeaderMap) -> Response {
+async fn slow(
+    State(st): State<Arc<ServerState>>,
+    Path(size): Path<u64>,
+    Query(q): Query<HashMap<String, String>>,
+    h: HeaderMap,
+) -> Response {
     if h.get(header::RANGE).is_some() {
         st.range_hits.fetch_add(1, Ordering::SeqCst);
     }
@@ -181,7 +206,10 @@ async fn slow(State(st): State<Arc<ServerState>>, Path(size): Path<u64>, Query(q
         .header(header::CONTENT_TYPE, "application/octet-stream")
         .header(header::CONTENT_LENGTH, size - start);
     b = if partial {
-        b.status(206).header(header::CONTENT_RANGE, format!("bytes {start}-{}/{size}", size - 1))
+        b.status(206).header(
+            header::CONTENT_RANGE,
+            format!("bytes {start}-{}/{size}", size - 1),
+        )
     } else {
         b.status(200)
     };
@@ -208,23 +236,37 @@ async fn status(Path(code): Path<u16>) -> Response {
 async fn redirect(Path(size): Path<u64>) -> Response {
     Response::builder()
         .status(302)
-        .header(header::LOCATION, HeaderValue::from_str(&format!("/file/{size}")).unwrap())
+        .header(
+            header::LOCATION,
+            HeaderValue::from_str(&format!("/file/{size}")).unwrap(),
+        )
         .body(Body::empty())
         .unwrap()
 }
 
 async fn redirect_loop() -> Response {
-    Response::builder().status(302).header(header::LOCATION, "/loop").body(Body::empty()).unwrap()
+    Response::builder()
+        .status(302)
+        .header(header::LOCATION, "/loop")
+        .body(Body::empty())
+        .unwrap()
 }
 
 /// Always answers range requests with a Content-Range that starts at the wrong offset.
-async fn badrange(State(st): State<Arc<ServerState>>, Path(size): Path<u64>, h: HeaderMap) -> Response {
+async fn badrange(
+    State(st): State<Arc<ServerState>>,
+    Path(size): Path<u64>,
+    h: HeaderMap,
+) -> Response {
     let tag = etag(0);
     if h.get(header::RANGE).is_some() {
         return Response::builder()
             .status(206)
             .header(header::ETAG, tag)
-            .header(header::CONTENT_RANGE, format!("bytes 0-{}/{size}", size - 1))
+            .header(
+                header::CONTENT_RANGE,
+                format!("bytes 0-{}/{size}", size - 1),
+            )
             .header(header::CONTENT_LENGTH, size)
             .body(body_of(size, 0, 0))
             .unwrap();
@@ -278,7 +320,10 @@ async fn content_disposition(Path(size): Path<u64>) -> Response {
     Response::builder()
         .status(200)
         .header(header::CONTENT_TYPE, "audio/mpeg")
-        .header(header::CONTENT_DISPOSITION, "attachment; filename=\"../evil/Real Name.mp3\"")
+        .header(
+            header::CONTENT_DISPOSITION,
+            "attachment; filename=\"../evil/Real Name.mp3\"",
+        )
         .header(header::CONTENT_LENGTH, size)
         .body(body_of(size, 0, 0))
         .unwrap()
@@ -306,7 +351,12 @@ pub fn manager(cfg: DownloadConfig) -> (Arc<DownloadManager>, Arc<Database>) {
     (DownloadManager::new(db.clone(), cfg).unwrap(), db)
 }
 
-pub async fn wait_for<F: Fn(&DownloadJob) -> bool>(db: &Database, id: &str, what: &str, f: F) -> DownloadJob {
+pub async fn wait_for<F: Fn(&DownloadJob) -> bool>(
+    db: &Database,
+    id: &str,
+    what: &str,
+    f: F,
+) -> DownloadJob {
     let deadline = std::time::Instant::now() + Duration::from_secs(20);
     loop {
         let j = db.get_job(id).unwrap().unwrap();

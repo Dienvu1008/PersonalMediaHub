@@ -4,6 +4,7 @@ import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 
 import '../../app/services.dart';
+import 'storage_section.dart';
 
 class SettingsPage extends StatelessWidget {
   const SettingsPage({super.key});
@@ -92,6 +93,8 @@ class SettingsPage extends StatelessWidget {
                   onSelectionChanged: (v) => st.setThemeMode(v.first),
                 ),
               ),
+              const _Header('Storage and backup'),
+              const StorageSection(),
               const _Header('About'),
               const ListTile(
                 leading: Icon(Icons.info_outline),

@@ -1,0 +1,13 @@
+[package]
+name = "pmh_media"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[dependencies]
+pmh_domain = { path = "../pmh_domain" }
+serde_json.workspace = true
+thiserror.workspace = true
+
+[dev-dependencies]
+tempfile = "3"
