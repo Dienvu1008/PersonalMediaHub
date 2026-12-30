@@ -2,7 +2,7 @@
 //! verification and atomic publication.
 
 use crate::config::DownloadConfig;
-use crate::http::*;
+use pmh_net::*;
 use crate::rate::RateLimiter;
 use futures_util::StreamExt;
 use pmh_domain::filename::{extension_for_mime, file_name_from_content_disposition, sanitize_file_name};
@@ -41,6 +41,7 @@ pub(crate) struct TransferEnv {
     pub db: Arc<Database>,
     pub client: reqwest::Client,
     pub cfg: DownloadConfig,
+    pub net: pmh_net::NetConfig,
     pub global_limit: Arc<RateLimiter>,
 }
 
@@ -187,7 +188,7 @@ pub(crate) async fn run_transfer(
                 let _ = env.db.end_attempt(attempt, start, None, "stopped", None);
                 return Ok(TransferEnd::Stopped(current_signal(&ctl)));
             }
-            r = get_following_redirects(&env.client, &url, &headers, &env.cfg) => r,
+            r = get_following_redirects(&env.client, &url, &headers, &env.net) => r,
         };
         let (resp, _final_url) = match sent {
             Ok(v) => v,

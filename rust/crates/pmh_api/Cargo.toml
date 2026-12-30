@@ -12,6 +12,8 @@ flutter_rust_bridge = "=2.13.0"
 pmh_domain = { path = "../pmh_domain" }
 pmh_storage = { path = "../pmh_storage" }
 pmh_downloader = { path = "../pmh_downloader" }
+pmh_net = { path = "../pmh_net" }
+pmh_resolver = { path = "../pmh_resolver" }
 tokio.workspace = true
 
 [lints.rust]

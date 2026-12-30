@@ -14,6 +14,7 @@ import 'core/settings_store.dart';
 import 'core/url_intake.dart';
 import 'features/downloader/download_backend.dart';
 import 'features/downloader/downloads_controller.dart';
+import 'features/downloader/resolver_backend.dart';
 import 'src/rust/api/downloader.dart' as rust;
 import 'src/rust/frb_generated.dart';
 
@@ -79,6 +80,7 @@ Future<void> main(List<String> args) async {
     settings: settings,
     intake: intake,
     actions: actions,
+    resolver: RustResolverBackend(),
     applyEngineSettings: apply,
   );
 

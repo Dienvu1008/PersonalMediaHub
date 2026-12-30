@@ -1,7 +1,6 @@
 //! Download queue, scheduling, lifecycle control and startup recovery.
 
 use crate::config::DownloadConfig;
-use crate::http::build_client;
 use crate::rate::RateLimiter;
 use crate::transfer::{run_transfer, LiveStats, Signal, TransferEnd, TransferEnv};
 use pmh_domain::filename::{file_name_from_url, sanitize_file_name};
@@ -85,13 +84,15 @@ fn se(e: StorageError) -> PmhError {
 
 impl DownloadManager {
     pub fn new(db: Arc<Database>, cfg: DownloadConfig) -> Result<Arc<Self>, PmhError> {
-        let client = build_client(&cfg)?;
+        let net = cfg.net();
+        let client = pmh_net::build_client(&net)?;
         let (events, _) = broadcast::channel(256);
         let max = cfg.max_concurrent.max(1);
         let env = Arc::new(TransferEnv {
             db: db.clone(),
             client,
             global_limit: RateLimiter::new(cfg.global_speed_limit_bps),
+            net,
             cfg,
         });
         Ok(Arc::new(Self {
@@ -136,7 +137,7 @@ impl DownloadManager {
     /// Validate and enqueue a download.
     pub fn add(self: &Arc<Self>, req: AddRequest) -> Result<AddOutcome, PmhError> {
         let url = parse_download_url(&req.url)?;
-        crate::http::check_hop(&url, self.env.cfg.allow_private_hosts)?;
+        pmh_net::check_hop(&url, self.env.cfg.allow_private_hosts)?;
         if req.dest_dir.trim().is_empty() {
             return Err(PmhError::new(ErrorKind::Storage, "No destination folder was provided"));
         }

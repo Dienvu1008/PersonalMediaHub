@@ -3,6 +3,8 @@ resolver = "2"
 members = [
     "crates/pmh_domain",
     "crates/pmh_storage",
+    "crates/pmh_net",
+    "crates/pmh_resolver",
     "crates/pmh_downloader",
     "crates/pmh_api",
 

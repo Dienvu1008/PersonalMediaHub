@@ -1,0 +1,11 @@
+[package]
+name = "pmh_net"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[dependencies]
+pmh_domain = { path = "../pmh_domain" }
+reqwest.workspace = true
+tokio.workspace = true
+url.workspace = true

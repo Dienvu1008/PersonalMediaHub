@@ -1,0 +1,20 @@
+[package]
+name = "pmh_resolver"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[dependencies]
+pmh_domain = { path = "../pmh_domain" }
+pmh_net = { path = "../pmh_net" }
+async-trait = "0.1"
+reqwest.workspace = true
+tokio.workspace = true
+url.workspace = true
+serde_json.workspace = true
+futures-util.workspace = true
+tracing.workspace = true
+
+[dev-dependencies]
+axum = "0.7"
+tokio = { workspace = true, features = ["net"] }

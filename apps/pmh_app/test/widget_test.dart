@@ -9,6 +9,7 @@ import 'package:pmh_app/core/settings_store.dart';
 import 'package:pmh_app/core/url_intake.dart';
 import 'package:pmh_app/features/downloader/download_backend.dart';
 import 'package:pmh_app/features/downloader/downloads_controller.dart';
+import 'package:pmh_app/features/downloader/resolver_backend.dart';
 
 DownloadView view(String id, DownloadState state,
         {int total = 1000, int done = 0, String? error, String? kind}) =>
@@ -62,6 +63,29 @@ class FakeBackend implements DownloadBackend {
   Future<void> setSpeedLimit(int bps) async {}
 }
 
+class FakeResolver implements ResolverBackend {
+  CandidateView Function(String url) onInspect = (url) => direct(url);
+  Object? failWith;
+  final inspected = <String>[];
+  @override
+  Future<CandidateView> inspect(String url) async {
+    inspected.add(url);
+    if (failWith != null) throw failWith!;
+    return onInspect(url);
+  }
+}
+
+CandidateView direct(String url) => CandidateView(
+      sourceId: 'generic_http',
+      sourceUrl: url,
+      title: 'a.mp3',
+      kind: MediaKind.audio,
+      formats: [FormatView(id: 'original', label: 'Original file', url: url, sizeBytes: BigInt.from(4096), supportsResume: true)],
+      download: DownloadSupport.direct,
+      playback: PlaybackSupport.localFile,
+      fileName: 'a.mp3',
+    );
+
 class FakeActions extends PlatformActions {
   final opened = <String>[];
   @override
@@ -74,6 +98,8 @@ class FakeActions extends PlatformActions {
   Future<bool> revealInFolder(String path) async => true;
 }
 
+final resolver = FakeResolver();
+
 Future<(AppServices, FakeBackend)> setup(WidgetTester t) async {
   final backend = FakeBackend();
   final settings = AppSettings(MemorySettingsBackend(), defaultDownloadDir: '/dl');
@@ -83,6 +109,7 @@ Future<(AppServices, FakeBackend)> setup(WidgetTester t) async {
     settings: settings,
     intake: UrlIntake(),
     actions: FakeActions(),
+    resolver: resolver,
   );
   await t.binding.setSurfaceSize(const Size(1000, 800));
   addTearDown(() => t.binding.setSurfaceSize(null));
@@ -171,30 +198,83 @@ void main() {
     expect((s.actions as FakeActions).opened, ['/dl/done.mp3']);
   });
 
-  testWidgets('add dialog validates input and submits a normalized url', (t) async {
+  testWidgets('add dialog validates, inspects, then downloads the real format url', (t) async {
+    resolver.inspected.clear();
+    resolver.failWith = null;
+    resolver.onInspect = (url) => direct(url);
     final (_, backend) = await setup(t);
     await t.tap(find.text('Downloads').first);
     await t.pumpAndSettle();
     await t.tap(find.text('Add download'));
     await t.pumpAndSettle();
 
+    // Download is disabled until the link has been checked.
+    expect(t.widget<FilledButton>(find.widgetWithText(FilledButton, 'Download')).onPressed, isNull);
+
     await t.enterText(find.byType(TextField), 'not a link');
-    await t.tap(find.text('Download'));
+    await t.tap(find.byTooltip('Check link'));
     await t.pump();
     expect(find.textContaining('http://'), findsWidgets);
-    expect(backend.calls, isEmpty);
+    expect(resolver.inspected, isEmpty);
 
     await t.enterText(find.byType(TextField), 'https://example.com/a.mp3');
-    await t.tap(find.text('Download'));
+    await t.tap(find.byTooltip('Check link'));
+    await t.pumpAndSettle();
+    expect(find.text('a.mp3'), findsOneWidget);
+    expect(find.textContaining('Can resume if interrupted'), findsOneWidget);
+
+    await t.tap(find.widgetWithText(FilledButton, 'Download'));
     await t.pumpAndSettle();
     expect(backend.calls, ['add:https://example.com/a.mp3']);
   });
 
+  testWidgets('unsupported sources explain why and cannot be downloaded', (t) async {
+    resolver.failWith = null;
+    resolver.onInspect = (url) => CandidateView(
+          sourceId: 'youtube',
+          sourceUrl: url,
+          title: 'Some video',
+          kind: MediaKind.page,
+          formats: const [],
+          download: DownloadSupport.unsupported,
+          playback: PlaybackSupport.embeddedOfficial,
+          restrictionReason: 'YouTube does not permit downloads outside its own apps.',
+        );
+    final (_, backend) = await setup(t);
+    await t.tap(find.text('Downloads').first);
+    await t.pumpAndSettle();
+    await t.tap(find.text('Add download'));
+    await t.pumpAndSettle();
+    await t.enterText(find.byType(TextField), 'https://www.youtube.com/watch?v=abc');
+    await t.tap(find.byTooltip('Check link'));
+    await t.pumpAndSettle();
+    expect(find.textContaining('does not permit downloads'), findsOneWidget);
+    expect(t.widget<FilledButton>(find.widgetWithText(FilledButton, 'Download')).onPressed, isNull);
+    expect(backend.calls, isEmpty);
+  });
+
+  testWidgets('inspection errors are shown and allow trying anyway', (t) async {
+    resolver.failWith = Exception('Access denied by the server (HTTP 403)');
+    final (_, backend) = await setup(t);
+    await t.tap(find.text('Downloads').first);
+    await t.pumpAndSettle();
+    await t.tap(find.text('Add download'));
+    await t.pumpAndSettle();
+    await t.enterText(find.byType(TextField), 'https://example.com/x.bin');
+    await t.tap(find.byTooltip('Check link'));
+    await t.pumpAndSettle();
+    expect(find.textContaining('Access denied'), findsOneWidget);
+    await t.tap(find.text('Try downloading anyway'));
+    await t.pumpAndSettle();
+    expect(backend.calls, ['add:https://example.com/x.bin']);
+    resolver.failWith = null;
+  });
   testWidgets('intake from outside opens the add dialog prefilled', (t) async {
     final (s, _) = await setup(t);
     s.intake.submit('https://share.test/video.mp4', IntakeSource.shareIntent);
     await t.pumpAndSettle();
     expect(find.text('Add download'), findsWidgets);
     expect(find.widgetWithText(TextField, 'https://share.test/video.mp4'), findsOneWidget);
+    expect(resolver.inspected, contains('https://share.test/video.mp4'), reason: 'shared links are inspected immediately');
   });
 }

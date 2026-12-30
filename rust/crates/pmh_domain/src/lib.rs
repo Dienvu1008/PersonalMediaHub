@@ -3,6 +3,7 @@
 pub mod error;
 pub mod filename;
 pub mod job;
+pub mod media;
 pub mod state;
 pub mod url_policy;
 

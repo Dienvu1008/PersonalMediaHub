@@ -1108,6 +1108,7 @@ dependencies = [
  "fs4",
  "futures-util",
  "pmh_domain",
+ "pmh_net",
  "pmh_storage",
  "reqwest",
  "sha2",
@@ -1117,6 +1118,32 @@ dependencies = [
  "tracing",
  "url",
  "uuid",
+]
+
+[[package]]
+name = "pmh_net"
+version = "0.1.0"
+dependencies = [
+ "pmh_domain",
+ "reqwest",
+ "tokio",
+ "url",
+]
+
+[[package]]
+name = "pmh_resolver"
+version = "0.1.0"
+dependencies = [
+ "async-trait",
+ "axum",
+ "futures-util",
+ "pmh_domain",
+ "pmh_net",
+ "reqwest",
+ "serde_json",
+ "tokio",
+ "tracing",
+ "url",
 ]
 
 [[package]]
@@ -1365,6 +1392,8 @@ dependencies = [
  "flutter_rust_bridge",
  "pmh_domain",
  "pmh_downloader",
+ "pmh_net",
+ "pmh_resolver",
  "pmh_storage",
  "tokio",
 ]

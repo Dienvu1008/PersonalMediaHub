@@ -4,6 +4,7 @@ import '../core/platform_actions.dart';
 import '../core/settings_store.dart';
 import '../core/url_intake.dart';
 import '../features/downloader/downloads_controller.dart';
+import '../features/downloader/resolver_backend.dart';
 
 /// Application-wide services, provided through [ServicesScope].
 class AppServices {
@@ -12,6 +13,7 @@ class AppServices {
     required this.settings,
     required this.intake,
     required this.actions,
+    required this.resolver,
     this.applyEngineSettings,
   });
 
@@ -19,6 +21,7 @@ class AppServices {
   final AppSettings settings;
   final UrlIntake intake;
   final PlatformActions actions;
+  final ResolverBackend resolver;
 
   /// Pushes concurrency / speed-limit settings into the engine.
   final Future<void> Function(AppSettings)? applyEngineSettings;

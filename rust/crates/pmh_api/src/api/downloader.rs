@@ -9,21 +9,11 @@ use pmh_domain::{JobPriority, JobState};
 use pmh_downloader::{AddOutcome, AddRequest, DownloadConfig, DownloadManager, JobSnapshot};
 use pmh_storage::Database;
 use std::path::PathBuf;
-use std::sync::{Arc, OnceLock, RwLock};
+use std::sync::Arc;
 use std::time::Duration;
 
-static ENGINE: OnceLock<RwLock<Option<Arc<DownloadManager>>>> = OnceLock::new();
-
-fn slot() -> &'static RwLock<Option<Arc<DownloadManager>>> {
-    ENGINE.get_or_init(|| RwLock::new(None))
-}
-
 fn engine() -> Result<Arc<DownloadManager>, String> {
-    slot()
-        .read()
-        .map_err(|_| "engine lock poisoned".to_string())?
-        .clone()
-        .ok_or_else(|| "The download engine is not initialised".to_string())
+    Ok(crate::engine::get()?.manager.clone())
 }
 
 #[frb(init)]
@@ -144,9 +134,8 @@ pub struct RecoveryInfo {
 
 /// Open the database, start the engine and recover unfinished downloads.
 pub async fn init_engine(config: EngineConfig) -> Result<RecoveryInfo, String> {
-    if let Some(m) = slot().read().map_err(|e| e.to_string())?.as_ref() {
+    if crate::engine::is_running() {
         // Already running (e.g. Flutter hot restart): keep the engine.
-        let _ = m;
         return Ok(RecoveryInfo::default());
     }
     let path = PathBuf::from(&config.db_path);
@@ -162,17 +151,21 @@ pub async fn init_engine(config: EngineConfig) -> Result<RecoveryInfo, String> {
         global_speed_limit_bps: (config.speed_limit_bps > 0).then_some(config.speed_limit_bps),
         ..Default::default()
     };
+    let net = cfg.net();
+    let resolver = Arc::new(pmh_resolver::Resolver::with_defaults(
+        pmh_net::build_client(&net).map_err(|e| e.message)?,
+        net,
+    ));
     let manager = DownloadManager::new(db, cfg).map_err(|e| e.message)?;
     let report = manager.recover().map_err(|e| e.message)?;
-    *slot().write().map_err(|e| e.to_string())? = Some(manager);
+    crate::engine::set(Arc::new(crate::engine::Engine { manager, resolver }))?;
     Ok(RecoveryInfo { requeued: report.requeued, completed: report.completed, missing_files: report.missing_files })
 }
 
 /// Stop transfers and keep partial files so they resume on the next start.
 pub async fn shutdown_engine() -> Result<(), String> {
-    let m = slot().write().map_err(|e| e.to_string())?.take();
-    if let Some(m) = m {
-        m.shutdown().await;
+    if let Some(e) = crate::engine::take()? {
+        e.manager.shutdown().await;
     }
     Ok(())
 }

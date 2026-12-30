@@ -4,6 +4,7 @@
 // ignore_for_file: unused_import, unused_element, unnecessary_import, duplicate_ignore, invalid_use_of_internal_member, annotate_overrides, non_constant_identifier_names, curly_braces_in_flow_control_structures, prefer_const_literals_to_create_immutables, unused_field
 
 import 'api/downloader.dart';
+import 'api/resolver.dart';
 
 import 'dart:async';
 import 'dart:convert';
@@ -32,6 +33,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   String dco_decode_String(dynamic raw);
 
   @protected
+  AdapterView dco_decode_adapter_view(dynamic raw);
+
+  @protected
   AddResult dco_decode_add_result(dynamic raw);
 
   @protected
@@ -50,7 +54,13 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   BigInt dco_decode_box_autoadd_u_64(dynamic raw);
 
   @protected
+  CandidateView dco_decode_candidate_view(dynamic raw);
+
+  @protected
   DownloadState dco_decode_download_state(dynamic raw);
+
+  @protected
+  DownloadSupport dco_decode_download_support(dynamic raw);
 
   @protected
   DownloadView dco_decode_download_view(dynamic raw);
@@ -62,16 +72,28 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   double dco_decode_f_64(dynamic raw);
 
   @protected
+  FormatView dco_decode_format_view(dynamic raw);
+
+  @protected
   int dco_decode_i_32(dynamic raw);
 
   @protected
   PlatformInt64 dco_decode_i_64(dynamic raw);
 
   @protected
+  List<AdapterView> dco_decode_list_adapter_view(dynamic raw);
+
+  @protected
   List<DownloadView> dco_decode_list_download_view(dynamic raw);
 
   @protected
+  List<FormatView> dco_decode_list_format_view(dynamic raw);
+
+  @protected
   Uint8List dco_decode_list_prim_u_8_strict(dynamic raw);
+
+  @protected
+  MediaKind dco_decode_media_kind(dynamic raw);
 
   @protected
   String? dco_decode_opt_String(dynamic raw);
@@ -84,6 +106,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   BigInt? dco_decode_opt_box_autoadd_u_64(dynamic raw);
+
+  @protected
+  PlaybackSupport dco_decode_playback_support(dynamic raw);
 
   @protected
   RecoveryInfo dco_decode_recovery_info(dynamic raw);
@@ -111,6 +136,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   String sse_decode_String(SseDeserializer deserializer);
 
   @protected
+  AdapterView sse_decode_adapter_view(SseDeserializer deserializer);
+
+  @protected
   AddResult sse_decode_add_result(SseDeserializer deserializer);
 
   @protected
@@ -131,7 +159,13 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   BigInt sse_decode_box_autoadd_u_64(SseDeserializer deserializer);
 
   @protected
+  CandidateView sse_decode_candidate_view(SseDeserializer deserializer);
+
+  @protected
   DownloadState sse_decode_download_state(SseDeserializer deserializer);
+
+  @protected
+  DownloadSupport sse_decode_download_support(SseDeserializer deserializer);
 
   @protected
   DownloadView sse_decode_download_view(SseDeserializer deserializer);
@@ -143,10 +177,16 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   double sse_decode_f_64(SseDeserializer deserializer);
 
   @protected
+  FormatView sse_decode_format_view(SseDeserializer deserializer);
+
+  @protected
   int sse_decode_i_32(SseDeserializer deserializer);
 
   @protected
   PlatformInt64 sse_decode_i_64(SseDeserializer deserializer);
+
+  @protected
+  List<AdapterView> sse_decode_list_adapter_view(SseDeserializer deserializer);
 
   @protected
   List<DownloadView> sse_decode_list_download_view(
@@ -154,7 +194,13 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  List<FormatView> sse_decode_list_format_view(SseDeserializer deserializer);
+
+  @protected
   Uint8List sse_decode_list_prim_u_8_strict(SseDeserializer deserializer);
+
+  @protected
+  MediaKind sse_decode_media_kind(SseDeserializer deserializer);
 
   @protected
   String? sse_decode_opt_String(SseDeserializer deserializer);
@@ -167,6 +213,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   BigInt? sse_decode_opt_box_autoadd_u_64(SseDeserializer deserializer);
+
+  @protected
+  PlaybackSupport sse_decode_playback_support(SseDeserializer deserializer);
 
   @protected
   RecoveryInfo sse_decode_recovery_info(SseDeserializer deserializer);
@@ -199,6 +248,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_String(String self, SseSerializer serializer);
 
   @protected
+  void sse_encode_adapter_view(AdapterView self, SseSerializer serializer);
+
+  @protected
   void sse_encode_add_result(AddResult self, SseSerializer serializer);
 
   @protected
@@ -223,7 +275,16 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_box_autoadd_u_64(BigInt self, SseSerializer serializer);
 
   @protected
+  void sse_encode_candidate_view(CandidateView self, SseSerializer serializer);
+
+  @protected
   void sse_encode_download_state(DownloadState self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_download_support(
+    DownloadSupport self,
+    SseSerializer serializer,
+  );
 
   @protected
   void sse_encode_download_view(DownloadView self, SseSerializer serializer);
@@ -235,10 +296,19 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_f_64(double self, SseSerializer serializer);
 
   @protected
+  void sse_encode_format_view(FormatView self, SseSerializer serializer);
+
+  @protected
   void sse_encode_i_32(int self, SseSerializer serializer);
 
   @protected
   void sse_encode_i_64(PlatformInt64 self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_list_adapter_view(
+    List<AdapterView> self,
+    SseSerializer serializer,
+  );
 
   @protected
   void sse_encode_list_download_view(
@@ -247,10 +317,19 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_list_format_view(
+    List<FormatView> self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_list_prim_u_8_strict(
     Uint8List self,
     SseSerializer serializer,
   );
+
+  @protected
+  void sse_encode_media_kind(MediaKind self, SseSerializer serializer);
 
   @protected
   void sse_encode_opt_String(String? self, SseSerializer serializer);
@@ -266,6 +345,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_opt_box_autoadd_u_64(BigInt? self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_playback_support(
+    PlaybackSupport self,
+    SseSerializer serializer,
+  );
 
   @protected
   void sse_encode_recovery_info(RecoveryInfo self, SseSerializer serializer);

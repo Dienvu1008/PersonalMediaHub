@@ -39,7 +39,7 @@ flutter_rust_bridge::frb_generated_boilerplate!(
     default_rust_auto_opaque = RustAutoOpaqueMoi,
 );
 pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_VERSION: &str = "2.13.0";
-pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = 2002045616;
+pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = 544335031;
 
 // Section: executor
 
@@ -228,6 +228,77 @@ fn wire__crate__api__downloader__init_engine_impl(
                 transform_result_sse::<_, String>(
                     (move || async move {
                         let output_ok = crate::api::downloader::init_engine(api_config).await?;
+                        std::result::Result::Ok(output_ok)
+                    })()
+                    .await,
+                )
+            }
+        },
+    )
+}
+fn wire__crate__api__resolver__inspect_url_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_async::<flutter_rust_bridge::for_generated::SseCodec, _, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "inspect_url",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_url = <String>::sse_decode(&mut deserializer);
+            deserializer.end();
+            move |context| async move {
+                transform_result_sse::<_, String>(
+                    (move || async move {
+                        let output_ok = crate::api::resolver::inspect_url(api_url).await?;
+                        std::result::Result::Ok(output_ok)
+                    })()
+                    .await,
+                )
+            }
+        },
+    )
+}
+fn wire__crate__api__resolver__list_adapters_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_async::<flutter_rust_bridge::for_generated::SseCodec, _, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "list_adapters",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            deserializer.end();
+            move |context| async move {
+                transform_result_sse::<_, String>(
+                    (move || async move {
+                        let output_ok = crate::api::resolver::list_adapters().await?;
                         std::result::Result::Ok(output_ok)
                     })()
                     .await,
@@ -442,6 +513,44 @@ fn wire__crate__api__downloader__retry_download_impl(
                 transform_result_sse::<_, String>(
                     (move || async move {
                         let output_ok = crate::api::downloader::retry_download(api_id).await?;
+                        std::result::Result::Ok(output_ok)
+                    })()
+                    .await,
+                )
+            }
+        },
+    )
+}
+fn wire__crate__api__resolver__set_adapter_enabled_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_async::<flutter_rust_bridge::for_generated::SseCodec, _, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "set_adapter_enabled",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_id = <String>::sse_decode(&mut deserializer);
+            let api_enabled = <bool>::sse_decode(&mut deserializer);
+            deserializer.end();
+            move |context| async move {
+                transform_result_sse::<_, String>(
+                    (move || async move {
+                        let output_ok =
+                            crate::api::resolver::set_adapter_enabled(api_id, api_enabled).await?;
                         std::result::Result::Ok(output_ok)
                     })()
                     .await,
@@ -707,6 +816,20 @@ impl SseDecode for String {
     }
 }
 
+impl SseDecode for crate::api::resolver::AdapterView {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_id = <String>::sse_decode(deserializer);
+        let mut var_name = <String>::sse_decode(deserializer);
+        let mut var_enabled = <bool>::sse_decode(deserializer);
+        return crate::api::resolver::AdapterView {
+            id: var_id,
+            name: var_name,
+            enabled: var_enabled,
+        };
+    }
+}
+
 impl SseDecode for crate::api::downloader::AddResult {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -723,6 +846,36 @@ impl SseDecode for bool {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
         deserializer.cursor.read_u8().unwrap() != 0
+    }
+}
+
+impl SseDecode for crate::api::resolver::CandidateView {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_sourceId = <String>::sse_decode(deserializer);
+        let mut var_sourceUrl = <String>::sse_decode(deserializer);
+        let mut var_title = <String>::sse_decode(deserializer);
+        let mut var_kind = <crate::api::resolver::MediaKind>::sse_decode(deserializer);
+        let mut var_thumbnail = <Option<String>>::sse_decode(deserializer);
+        let mut var_durationSecs = <Option<u64>>::sse_decode(deserializer);
+        let mut var_formats = <Vec<crate::api::resolver::FormatView>>::sse_decode(deserializer);
+        let mut var_download = <crate::api::resolver::DownloadSupport>::sse_decode(deserializer);
+        let mut var_playback = <crate::api::resolver::PlaybackSupport>::sse_decode(deserializer);
+        let mut var_restrictionReason = <Option<String>>::sse_decode(deserializer);
+        let mut var_fileName = <Option<String>>::sse_decode(deserializer);
+        return crate::api::resolver::CandidateView {
+            source_id: var_sourceId,
+            source_url: var_sourceUrl,
+            title: var_title,
+            kind: var_kind,
+            thumbnail: var_thumbnail,
+            duration_secs: var_durationSecs,
+            formats: var_formats,
+            download: var_download,
+            playback: var_playback,
+            restriction_reason: var_restrictionReason,
+            file_name: var_fileName,
+        };
     }
 }
 
@@ -744,6 +897,19 @@ impl SseDecode for crate::api::downloader::DownloadState {
             10 => crate::api::downloader::DownloadState::Failed,
             11 => crate::api::downloader::DownloadState::Cancelled,
             _ => unreachable!("Invalid variant for DownloadState: {}", inner),
+        };
+    }
+}
+
+impl SseDecode for crate::api::resolver::DownloadSupport {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut inner = <i32>::sse_decode(deserializer);
+        return match inner {
+            0 => crate::api::resolver::DownloadSupport::Direct,
+            1 => crate::api::resolver::DownloadSupport::Unsupported,
+            2 => crate::api::resolver::DownloadSupport::Unknown,
+            _ => unreachable!("Invalid variant for DownloadSupport: {}", inner),
         };
     }
 }
@@ -815,6 +981,26 @@ impl SseDecode for f64 {
     }
 }
 
+impl SseDecode for crate::api::resolver::FormatView {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_id = <String>::sse_decode(deserializer);
+        let mut var_label = <String>::sse_decode(deserializer);
+        let mut var_mimeType = <Option<String>>::sse_decode(deserializer);
+        let mut var_sizeBytes = <Option<u64>>::sse_decode(deserializer);
+        let mut var_url = <String>::sse_decode(deserializer);
+        let mut var_supportsResume = <Option<bool>>::sse_decode(deserializer);
+        return crate::api::resolver::FormatView {
+            id: var_id,
+            label: var_label,
+            mime_type: var_mimeType,
+            size_bytes: var_sizeBytes,
+            url: var_url,
+            supports_resume: var_supportsResume,
+        };
+    }
+}
+
 impl SseDecode for i32 {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -826,6 +1012,20 @@ impl SseDecode for i64 {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
         deserializer.cursor.read_i64::<NativeEndian>().unwrap()
+    }
+}
+
+impl SseDecode for Vec<crate::api::resolver::AdapterView> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut len_ = <i32>::sse_decode(deserializer);
+        let mut ans_ = Vec::with_capacity(len_ as usize);
+        for idx_ in 0..len_ {
+            ans_.push(<crate::api::resolver::AdapterView>::sse_decode(
+                deserializer,
+            ));
+        }
+        return ans_;
     }
 }
 
@@ -843,6 +1043,18 @@ impl SseDecode for Vec<crate::api::downloader::DownloadView> {
     }
 }
 
+impl SseDecode for Vec<crate::api::resolver::FormatView> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut len_ = <i32>::sse_decode(deserializer);
+        let mut ans_ = Vec::with_capacity(len_ as usize);
+        for idx_ in 0..len_ {
+            ans_.push(<crate::api::resolver::FormatView>::sse_decode(deserializer));
+        }
+        return ans_;
+    }
+}
+
 impl SseDecode for Vec<u8> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -852,6 +1064,23 @@ impl SseDecode for Vec<u8> {
             ans_.push(<u8>::sse_decode(deserializer));
         }
         return ans_;
+    }
+}
+
+impl SseDecode for crate::api::resolver::MediaKind {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut inner = <i32>::sse_decode(deserializer);
+        return match inner {
+            0 => crate::api::resolver::MediaKind::Audio,
+            1 => crate::api::resolver::MediaKind::Video,
+            2 => crate::api::resolver::MediaKind::Image,
+            3 => crate::api::resolver::MediaKind::Document,
+            4 => crate::api::resolver::MediaKind::Archive,
+            5 => crate::api::resolver::MediaKind::Page,
+            6 => crate::api::resolver::MediaKind::Other,
+            _ => unreachable!("Invalid variant for MediaKind: {}", inner),
+        };
     }
 }
 
@@ -896,6 +1125,19 @@ impl SseDecode for Option<u64> {
         } else {
             return None;
         }
+    }
+}
+
+impl SseDecode for crate::api::resolver::PlaybackSupport {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut inner = <i32>::sse_decode(deserializer);
+        return match inner {
+            0 => crate::api::resolver::PlaybackSupport::LocalFile,
+            1 => crate::api::resolver::PlaybackSupport::EmbeddedOfficial,
+            2 => crate::api::resolver::PlaybackSupport::None,
+            _ => unreachable!("Invalid variant for PlaybackSupport: {}", inner),
+        };
     }
 }
 
@@ -953,38 +1195,43 @@ fn pde_ffi_dispatcher_primary_impl(
         3 => wire__crate__api__downloader__get_setting_impl(port, ptr, rust_vec_len, data_len),
         4 => wire__crate__api__downloader__init_app_impl(port, ptr, rust_vec_len, data_len),
         5 => wire__crate__api__downloader__init_engine_impl(port, ptr, rust_vec_len, data_len),
-        6 => wire__crate__api__downloader__list_downloads_impl(port, ptr, rust_vec_len, data_len),
-        7 => wire__crate__api__downloader__pause_download_impl(port, ptr, rust_vec_len, data_len),
-        8 => wire__crate__api__downloader__recovery_info_default_impl(
+        6 => wire__crate__api__resolver__inspect_url_impl(port, ptr, rust_vec_len, data_len),
+        7 => wire__crate__api__resolver__list_adapters_impl(port, ptr, rust_vec_len, data_len),
+        8 => wire__crate__api__downloader__list_downloads_impl(port, ptr, rust_vec_len, data_len),
+        9 => wire__crate__api__downloader__pause_download_impl(port, ptr, rust_vec_len, data_len),
+        10 => wire__crate__api__downloader__recovery_info_default_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        9 => wire__crate__api__downloader__remove_download_impl(port, ptr, rust_vec_len, data_len),
-        10 => wire__crate__api__downloader__resume_download_impl(port, ptr, rust_vec_len, data_len),
-        11 => wire__crate__api__downloader__retry_download_impl(port, ptr, rust_vec_len, data_len),
-        12 => wire__crate__api__downloader__set_download_priority_impl(
+        11 => wire__crate__api__downloader__remove_download_impl(port, ptr, rust_vec_len, data_len),
+        12 => wire__crate__api__downloader__resume_download_impl(port, ptr, rust_vec_len, data_len),
+        13 => wire__crate__api__downloader__retry_download_impl(port, ptr, rust_vec_len, data_len),
+        14 => {
+            wire__crate__api__resolver__set_adapter_enabled_impl(port, ptr, rust_vec_len, data_len)
+        }
+        15 => wire__crate__api__downloader__set_download_priority_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        13 => wire__crate__api__downloader__set_global_speed_limit_impl(
+        16 => wire__crate__api__downloader__set_global_speed_limit_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        14 => wire__crate__api__downloader__set_max_concurrent_downloads_impl(
+        17 => wire__crate__api__downloader__set_max_concurrent_downloads_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        15 => wire__crate__api__downloader__set_setting_impl(port, ptr, rust_vec_len, data_len),
-        16 => wire__crate__api__downloader__shutdown_engine_impl(port, ptr, rust_vec_len, data_len),
-        17 => wire__crate__api__downloader__watch_downloads_impl(port, ptr, rust_vec_len, data_len),
+        18 => wire__crate__api__downloader__set_setting_impl(port, ptr, rust_vec_len, data_len),
+        19 => wire__crate__api__downloader__shutdown_engine_impl(port, ptr, rust_vec_len, data_len),
+        20 => wire__crate__api__downloader__watch_downloads_impl(port, ptr, rust_vec_len, data_len),
         _ => unreachable!(),
     }
 }
@@ -1004,6 +1251,28 @@ fn pde_ffi_dispatcher_sync_impl(
 // Section: rust2dart
 
 // Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::resolver::AdapterView {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.id.into_into_dart().into_dart(),
+            self.name.into_into_dart().into_dart(),
+            self.enabled.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::api::resolver::AdapterView
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::resolver::AdapterView>
+    for crate::api::resolver::AdapterView
+{
+    fn into_into_dart(self) -> crate::api::resolver::AdapterView {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
 impl flutter_rust_bridge::IntoDart for crate::api::downloader::AddResult {
     fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
         [
@@ -1021,6 +1290,36 @@ impl flutter_rust_bridge::IntoIntoDart<crate::api::downloader::AddResult>
     for crate::api::downloader::AddResult
 {
     fn into_into_dart(self) -> crate::api::downloader::AddResult {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::resolver::CandidateView {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.source_id.into_into_dart().into_dart(),
+            self.source_url.into_into_dart().into_dart(),
+            self.title.into_into_dart().into_dart(),
+            self.kind.into_into_dart().into_dart(),
+            self.thumbnail.into_into_dart().into_dart(),
+            self.duration_secs.into_into_dart().into_dart(),
+            self.formats.into_into_dart().into_dart(),
+            self.download.into_into_dart().into_dart(),
+            self.playback.into_into_dart().into_dart(),
+            self.restriction_reason.into_into_dart().into_dart(),
+            self.file_name.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::api::resolver::CandidateView
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::resolver::CandidateView>
+    for crate::api::resolver::CandidateView
+{
+    fn into_into_dart(self) -> crate::api::resolver::CandidateView {
         self
     }
 }
@@ -1052,6 +1351,28 @@ impl flutter_rust_bridge::IntoIntoDart<crate::api::downloader::DownloadState>
     for crate::api::downloader::DownloadState
 {
     fn into_into_dart(self) -> crate::api::downloader::DownloadState {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::resolver::DownloadSupport {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        match self {
+            Self::Direct => 0.into_dart(),
+            Self::Unsupported => 1.into_dart(),
+            Self::Unknown => 2.into_dart(),
+            _ => unreachable!(),
+        }
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::api::resolver::DownloadSupport
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::resolver::DownloadSupport>
+    for crate::api::resolver::DownloadSupport
+{
+    fn into_into_dart(self) -> crate::api::resolver::DownloadSupport {
         self
     }
 }
@@ -1116,6 +1437,79 @@ impl flutter_rust_bridge::IntoIntoDart<crate::api::downloader::EngineConfig>
     }
 }
 // Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::resolver::FormatView {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.id.into_into_dart().into_dart(),
+            self.label.into_into_dart().into_dart(),
+            self.mime_type.into_into_dart().into_dart(),
+            self.size_bytes.into_into_dart().into_dart(),
+            self.url.into_into_dart().into_dart(),
+            self.supports_resume.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::api::resolver::FormatView
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::resolver::FormatView>
+    for crate::api::resolver::FormatView
+{
+    fn into_into_dart(self) -> crate::api::resolver::FormatView {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::resolver::MediaKind {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        match self {
+            Self::Audio => 0.into_dart(),
+            Self::Video => 1.into_dart(),
+            Self::Image => 2.into_dart(),
+            Self::Document => 3.into_dart(),
+            Self::Archive => 4.into_dart(),
+            Self::Page => 5.into_dart(),
+            Self::Other => 6.into_dart(),
+            _ => unreachable!(),
+        }
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::api::resolver::MediaKind
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::resolver::MediaKind>
+    for crate::api::resolver::MediaKind
+{
+    fn into_into_dart(self) -> crate::api::resolver::MediaKind {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::resolver::PlaybackSupport {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        match self {
+            Self::LocalFile => 0.into_dart(),
+            Self::EmbeddedOfficial => 1.into_dart(),
+            Self::None => 2.into_dart(),
+            _ => unreachable!(),
+        }
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::api::resolver::PlaybackSupport
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::resolver::PlaybackSupport>
+    for crate::api::resolver::PlaybackSupport
+{
+    fn into_into_dart(self) -> crate::api::resolver::PlaybackSupport {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
 impl flutter_rust_bridge::IntoDart for crate::api::downloader::RecoveryInfo {
     fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
         [
@@ -1164,6 +1558,15 @@ impl SseEncode for String {
     }
 }
 
+impl SseEncode for crate::api::resolver::AdapterView {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <String>::sse_encode(self.id, serializer);
+        <String>::sse_encode(self.name, serializer);
+        <bool>::sse_encode(self.enabled, serializer);
+    }
+}
+
 impl SseEncode for crate::api::downloader::AddResult {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
@@ -1176,6 +1579,23 @@ impl SseEncode for bool {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
         serializer.cursor.write_u8(self as _).unwrap();
+    }
+}
+
+impl SseEncode for crate::api::resolver::CandidateView {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <String>::sse_encode(self.source_id, serializer);
+        <String>::sse_encode(self.source_url, serializer);
+        <String>::sse_encode(self.title, serializer);
+        <crate::api::resolver::MediaKind>::sse_encode(self.kind, serializer);
+        <Option<String>>::sse_encode(self.thumbnail, serializer);
+        <Option<u64>>::sse_encode(self.duration_secs, serializer);
+        <Vec<crate::api::resolver::FormatView>>::sse_encode(self.formats, serializer);
+        <crate::api::resolver::DownloadSupport>::sse_encode(self.download, serializer);
+        <crate::api::resolver::PlaybackSupport>::sse_encode(self.playback, serializer);
+        <Option<String>>::sse_encode(self.restriction_reason, serializer);
+        <Option<String>>::sse_encode(self.file_name, serializer);
     }
 }
 
@@ -1196,6 +1616,23 @@ impl SseEncode for crate::api::downloader::DownloadState {
                 crate::api::downloader::DownloadState::Completed => 9,
                 crate::api::downloader::DownloadState::Failed => 10,
                 crate::api::downloader::DownloadState::Cancelled => 11,
+                _ => {
+                    unimplemented!("");
+                }
+            },
+            serializer,
+        );
+    }
+}
+
+impl SseEncode for crate::api::resolver::DownloadSupport {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(
+            match self {
+                crate::api::resolver::DownloadSupport::Direct => 0,
+                crate::api::resolver::DownloadSupport::Unsupported => 1,
+                crate::api::resolver::DownloadSupport::Unknown => 2,
                 _ => {
                     unimplemented!("");
                 }
@@ -1246,6 +1683,18 @@ impl SseEncode for f64 {
     }
 }
 
+impl SseEncode for crate::api::resolver::FormatView {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <String>::sse_encode(self.id, serializer);
+        <String>::sse_encode(self.label, serializer);
+        <Option<String>>::sse_encode(self.mime_type, serializer);
+        <Option<u64>>::sse_encode(self.size_bytes, serializer);
+        <String>::sse_encode(self.url, serializer);
+        <Option<bool>>::sse_encode(self.supports_resume, serializer);
+    }
+}
+
 impl SseEncode for i32 {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
@@ -1260,12 +1709,32 @@ impl SseEncode for i64 {
     }
 }
 
+impl SseEncode for Vec<crate::api::resolver::AdapterView> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(self.len() as _, serializer);
+        for item in self {
+            <crate::api::resolver::AdapterView>::sse_encode(item, serializer);
+        }
+    }
+}
+
 impl SseEncode for Vec<crate::api::downloader::DownloadView> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
         <i32>::sse_encode(self.len() as _, serializer);
         for item in self {
             <crate::api::downloader::DownloadView>::sse_encode(item, serializer);
+        }
+    }
+}
+
+impl SseEncode for Vec<crate::api::resolver::FormatView> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(self.len() as _, serializer);
+        for item in self {
+            <crate::api::resolver::FormatView>::sse_encode(item, serializer);
         }
     }
 }
@@ -1277,6 +1746,27 @@ impl SseEncode for Vec<u8> {
         for item in self {
             <u8>::sse_encode(item, serializer);
         }
+    }
+}
+
+impl SseEncode for crate::api::resolver::MediaKind {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(
+            match self {
+                crate::api::resolver::MediaKind::Audio => 0,
+                crate::api::resolver::MediaKind::Video => 1,
+                crate::api::resolver::MediaKind::Image => 2,
+                crate::api::resolver::MediaKind::Document => 3,
+                crate::api::resolver::MediaKind::Archive => 4,
+                crate::api::resolver::MediaKind::Page => 5,
+                crate::api::resolver::MediaKind::Other => 6,
+                _ => {
+                    unimplemented!("");
+                }
+            },
+            serializer,
+        );
     }
 }
 
@@ -1317,6 +1807,23 @@ impl SseEncode for Option<u64> {
         if let Some(value) = self {
             <u64>::sse_encode(value, serializer);
         }
+    }
+}
+
+impl SseEncode for crate::api::resolver::PlaybackSupport {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(
+            match self {
+                crate::api::resolver::PlaybackSupport::LocalFile => 0,
+                crate::api::resolver::PlaybackSupport::EmbeddedOfficial => 1,
+                crate::api::resolver::PlaybackSupport::None => 2,
+                _ => {
+                    unimplemented!("");
+                }
+            },
+            serializer,
+        );
     }
 }
 

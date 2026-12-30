@@ -39,6 +39,15 @@ impl Default for DownloadConfig {
 }
 
 impl DownloadConfig {
+    pub fn net(&self) -> pmh_net::NetConfig {
+        pmh_net::NetConfig {
+            connect_timeout: self.connect_timeout,
+            allow_private_hosts: self.allow_private_hosts,
+            max_redirects: self.max_redirects,
+            user_agent: self.user_agent.clone(),
+        }
+    }
+
     pub(crate) fn backoff(&self, attempt: u32, hint_secs: Option<u64>) -> Duration {
         if let Some(s) = hint_secs {
             return Duration::from_secs(s).min(self.backoff_max);

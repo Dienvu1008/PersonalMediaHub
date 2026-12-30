@@ -9,7 +9,15 @@ use std::net::SocketAddr;
 use std::sync::Arc;
 use url::Url;
 
-use crate::config::DownloadConfig;
+/// Network policy shared by the downloader and the resolver.
+#[derive(Debug, Clone)]
+pub struct NetConfig {
+    pub connect_timeout: std::time::Duration,
+    /// Allow loopback/private-network targets.
+    pub allow_private_hosts: bool,
+    pub max_redirects: usize,
+    pub user_agent: String,
+}
 
 /// DNS resolver that drops private/loopback results, so that a public host
 /// name cannot be used to reach the local network (including DNS rebinding,
@@ -32,7 +40,7 @@ impl Resolve for SafeResolver {
     }
 }
 
-pub fn build_client(cfg: &DownloadConfig) -> Result<Client, PmhError> {
+pub fn build_client(cfg: &NetConfig) -> Result<Client, PmhError> {
     let mut b = Client::builder()
         .user_agent(cfg.user_agent.clone())
         .connect_timeout(cfg.connect_timeout)
@@ -72,7 +80,7 @@ pub async fn get_following_redirects(
     client: &Client,
     start: &Url,
     headers: &HeaderMap,
-    cfg: &DownloadConfig,
+    cfg: &NetConfig,
 ) -> Result<(Response, Url), PmhError> {
     let mut current = start.clone();
     for _ in 0..=cfg.max_redirects {

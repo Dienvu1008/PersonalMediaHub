@@ -13,6 +13,7 @@ import 'package:pmh_app/core/settings_store.dart';
 import 'package:pmh_app/core/url_intake.dart';
 import 'package:pmh_app/features/downloader/download_backend.dart';
 import 'package:pmh_app/features/downloader/downloads_controller.dart';
+import 'package:pmh_app/features/downloader/resolver_backend.dart';
 import 'package:pmh_app/src/rust/api/downloader.dart' as rust;
 import 'package:pmh_app/src/rust/frb_generated.dart';
 
@@ -160,6 +161,7 @@ void main() {
       settings: settings,
       intake: UrlIntake(),
       actions: DesktopPlatformActions(),
+      resolver: RustResolverBackend(),
     );
     await t.pumpWidget(PmhApp(services: services));
     await t.pumpAndSettle();
