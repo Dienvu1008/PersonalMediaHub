@@ -1,0 +1,18 @@
+[package]
+name = "rust_lib_pmh_app"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[lib]
+crate-type = ["cdylib", "staticlib", "rlib"]
+
+[dependencies]
+flutter_rust_bridge = "=2.13.0"
+pmh_domain = { path = "../pmh_domain" }
+pmh_storage = { path = "../pmh_storage" }
+pmh_downloader = { path = "../pmh_downloader" }
+tokio.workspace = true
+
+[lints.rust]
+unexpected_cfgs = { level = "warn", check-cfg = ['cfg(frb_expand)'] }

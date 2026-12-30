@@ -1,0 +1,79 @@
+import 'dart:io';
+import 'dart:ui' show AppExitResponse;
+
+import 'package:flutter/material.dart';
+import 'package:path/path.dart' as p;
+import 'package:path_provider/path_provider.dart';
+
+import 'app/app.dart';
+import 'app/services.dart';
+import 'core/platform_actions.dart';
+import 'core/settings_store.dart';
+import 'core/url_intake.dart';
+import 'features/downloader/download_backend.dart';
+import 'features/downloader/downloads_controller.dart';
+import 'src/rust/api/downloader.dart' as rust;
+import 'src/rust/frb_generated.dart';
+
+Future<String> _defaultDownloadDir() async {
+  if (Platform.isAndroid) {
+    // App-specific external storage: no permission needed, visible to file managers.
+    final ext = await getExternalStorageDirectory();
+    return p.join((ext ?? await getApplicationDocumentsDirectory()).path, 'Downloads');
+  }
+  final dl = await getDownloadsDirectory() ?? await getApplicationDocumentsDirectory();
+  return p.join(dl.path, 'PersonalMediaHub');
+}
+
+Future<void> main(List<String> args) async {
+  WidgetsFlutterBinding.ensureInitialized();
+  await RustLib.init();
+
+  final dataDir = await getApplicationSupportDirectory();
+  final settingsBackend = RustSettingsBackend();
+
+  final recovery = await rust.initEngine(
+    config: rust.EngineConfig(
+      dbPath: p.join(dataDir.path, 'pmh.db'),
+      maxConcurrent: 3,
+      speedLimitBps: BigInt.zero,
+      allowPrivateNetwork: false,
+    ),
+  );
+
+  final settings = AppSettings(settingsBackend, defaultDownloadDir: await _defaultDownloadDir());
+  await settings.load();
+
+  final backend = RustDownloadBackend();
+  Future<void> apply(AppSettings s) async {
+    await backend.setMaxConcurrent(s.maxConcurrent);
+    await backend.setSpeedLimit(s.speedLimitKbps * 1024);
+  }
+
+  await apply(settings);
+
+  final downloads = DownloadsController(backend)..start();
+  final intake = UrlIntake();
+  for (final a in args) {
+    intake.submit(a, IntakeSource.commandLine);
+  }
+
+  final services = AppServices(
+    downloads: downloads,
+    settings: settings,
+    intake: intake,
+    actions: DesktopPlatformActions(),
+    applyEngineSettings: apply,
+  );
+
+  debugPrint('PMH engine ready: requeued=${recovery.requeued} '
+      'completed=${recovery.completed} missing=${recovery.missingFiles}');
+
+  // Keep partial files and mark jobs Interrupted when the app is closed.
+  AppLifecycleListener(onExitRequested: () async {
+    await rust.shutdownEngine();
+    return AppExitResponse.exit;
+  });
+
+  runApp(PmhApp(services: services));
+}

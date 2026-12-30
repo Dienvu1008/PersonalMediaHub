@@ -22,3 +22,6 @@ Thumbs.db
 *.db
 *.db-wal
 *.db-shm
+
+# stale leftovers from the FRB template (crate moved to rust/crates/pmh_api)
+apps/pmh_app/rust/
