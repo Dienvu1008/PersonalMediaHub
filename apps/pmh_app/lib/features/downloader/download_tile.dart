@@ -84,11 +84,15 @@ class DownloadActions {
     required this.onOpen,
     required this.onReveal,
     required this.onConfirmDelete,
+    this.onExport,
   });
   final DownloadsController controller;
   final void Function(DownloadView) onOpen;
   final void Function(DownloadView) onReveal;
   final Future<bool> Function(DownloadView) onConfirmDelete;
+
+  /// Non-null only where the platform can copy files to shared storage.
+  final void Function(DownloadView)? onExport;
 }
 
 class DownloadTile extends StatelessWidget {
@@ -146,6 +150,10 @@ class DownloadTile extends StatelessWidget {
       case DownloadState.completed:
         buttons.add(btn(Icons.play_circle_outline, 'Open file',
             () => actions.onOpen(item)));
+        if (actions.onExport != null) {
+          buttons.add(btn(Icons.save_alt, 'Save to device (Music, Movies, Pictures or Downloads)',
+              () => actions.onExport!(item)));
+        }
         buttons.add(btn(Icons.folder_open, 'Show in folder',
             () => actions.onReveal(item)));
         buttons.add(PopupMenuButton<String>(

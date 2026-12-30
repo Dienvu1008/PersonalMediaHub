@@ -6,9 +6,16 @@ import 'package:url_launcher/url_launcher.dart';
 abstract class PlatformActions {
   Future<bool> openFile(String path);
   Future<bool> revealInFolder(String path);
+
+  /// Whether the platform can copy finished files into shared media storage.
+  bool get supportsExport => false;
+  Future<bool> exportToShared(String path, {String? name}) async => false;
+
+  /// Message shown when [revealInFolder] is not possible.
+  String get revealUnavailableMessage => 'The folder could not be opened.';
 }
 
-class DesktopPlatformActions implements PlatformActions {
+class DesktopPlatformActions extends PlatformActions {
   @override
   Future<bool> openFile(String path) async {
     if (!await File(path).exists()) return false;

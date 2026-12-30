@@ -8,6 +8,7 @@ import 'package:path_provider/path_provider.dart';
 import 'app/app.dart';
 import 'app/services.dart';
 import 'core/platform_actions.dart';
+import 'platform/android_host.dart';
 import 'core/settings_store.dart';
 import 'core/url_intake.dart';
 import 'features/downloader/download_backend.dart';
@@ -58,11 +59,22 @@ Future<void> main(List<String> args) async {
     intake.submit(a, IntakeSource.commandLine);
   }
 
+  final PlatformActions actions;
+  if (Platform.isAndroid) {
+    final host = AndroidHost();
+    await host.attachIntake(intake);
+    await host.requestNotificationPermission();
+    host.bindService(downloads);
+    actions = host;
+  } else {
+    actions = DesktopPlatformActions();
+  }
+
   final services = AppServices(
     downloads: downloads,
     settings: settings,
     intake: intake,
-    actions: DesktopPlatformActions(),
+    actions: actions,
     applyEngineSettings: apply,
   );
 

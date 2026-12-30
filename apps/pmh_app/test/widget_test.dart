@@ -62,7 +62,7 @@ class FakeBackend implements DownloadBackend {
   Future<void> setSpeedLimit(int bps) async {}
 }
 
-class FakeActions implements PlatformActions {
+class FakeActions extends PlatformActions {
   final opened = <String>[];
   @override
   Future<bool> openFile(String path) async {

@@ -1,10 +1,8 @@
 // End-to-end test: Flutter UI -> flutter_rust_bridge -> Rust engine -> SQLite -> disk.
 // Run with: flutter test integration_test/app_download_test.dart -d windows
-import 'dart:async';
 import 'dart:io';
 import 'dart:typed_data';
 
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:path/path.dart' as p;
@@ -104,7 +102,7 @@ void main() {
   }
 
   String url(String tag) => 'http://127.0.0.1:${server.port}/media.bin?$tag';
-  final dl = () => p.join(tmp.path, 'dl');
+  String dl() => p.join(tmp.path, 'dl');
 
   testWidgets('download completes and the file is byte-identical', (t) async {
     final r = await RustDownloadBackend().add(url('a'), dl(), fileName: 'a.bin');

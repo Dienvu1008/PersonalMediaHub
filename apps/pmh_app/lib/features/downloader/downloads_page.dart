@@ -142,9 +142,18 @@ class _TabBody extends StatelessWidget {
       onReveal: (d) async {
         final p = d.finalPath;
         if (p == null || !await s.actions.revealInFolder(p)) {
-          if (context.mounted) _snack(context, 'The folder could not be opened.');
+          if (context.mounted) _snack(context, s.actions.revealUnavailableMessage);
         }
       },
+      onExport: s.actions.supportsExport
+          ? (d) async {
+              final p = d.finalPath;
+              final ok = p != null && await s.actions.exportToShared(p, name: d.fileName);
+              if (context.mounted) {
+                _snack(context, ok ? 'Saved to your device.' : 'The file could not be saved.');
+              }
+            }
+          : null,
       onConfirmDelete: (d) async =>
           await showDialog<bool>(
             context: context,
