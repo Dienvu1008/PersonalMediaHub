@@ -12,9 +12,10 @@ $p1 = Start-Process $exe -PassThru
 $title = ''
 $sw = [Diagnostics.Stopwatch]::StartNew()
 while ($sw.Elapsed.TotalSeconds -lt 15 -and -not $p1.HasExited) { $p1.Refresh(); $title = $p1.MainWindowTitle; if ($title) { break }; Start-Sleep -Milliseconds 250 }
+$shownAfter = $sw.Elapsed.TotalSeconds
 Start-Sleep 3
 Check 'first instance stays running' (-not $p1.HasExited)
-Check ('window shown with title within 15 s ({0:N1} s)' -f $sw.Elapsed.TotalSeconds) ($title -eq 'Personal Media Hub')
+Check ('window shown with title within 15 s ({0:N1} s)' -f $shownAfter) ($title -eq 'Personal Media Hub')
 
 $cmd = (Get-ItemProperty 'HKCU:\Software\Classes\pmh\shell\open\command' -ErrorAction SilentlyContinue).'(default)'
 Check 'pmh:// scheme registered for current user' ($cmd -like '*pmh_app.exe*%1*')
