@@ -1,0 +1,24 @@
+# Rust
+rust/target/
+**/*.rs.bk
+# Flutter / Dart
+.dart_tool/
+build/
+.flutter-plugins
+.flutter-plugins-dependencies
+*.iml
+# Android
+**/android/.gradle/
+**/android/local.properties
+**/android/key.properties
+*.jks
+*.keystore
+# IDE / OS
+.idea/
+.vscode/
+Thumbs.db
+# Secrets and local data
+.env
+*.db
+*.db-wal
+*.db-shm
