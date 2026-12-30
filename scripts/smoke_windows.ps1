@@ -6,11 +6,15 @@ $exe = (Resolve-Path $Exe).Path
 $fail = 0
 function Check($name, $ok) { if ($ok) { "PASS  $name" } else { "FAIL  $name"; $script:fail++ } }
 
+# A still-closing previous instance would receive our launch; wait until none is left.
+Get-Process pmh_app -ErrorAction SilentlyContinue | Wait-Process -Timeout 15 -ErrorAction SilentlyContinue
 $p1 = Start-Process $exe -PassThru
-Start-Sleep 10
+$title = ''
+$sw = [Diagnostics.Stopwatch]::StartNew()
+while ($sw.Elapsed.TotalSeconds -lt 15 -and -not $p1.HasExited) { $p1.Refresh(); $title = $p1.MainWindowTitle; if ($title) { break }; Start-Sleep -Milliseconds 250 }
+Start-Sleep 3
 Check 'first instance stays running' (-not $p1.HasExited)
-$p1.Refresh()
-Check 'window title is set' ($p1.MainWindowTitle -eq 'Personal Media Hub')
+Check ('window shown with title within 15 s ({0:N1} s)' -f $sw.Elapsed.TotalSeconds) ($title -eq 'Personal Media Hub')
 
 $cmd = (Get-ItemProperty 'HKCU:\Software\Classes\pmh\shell\open\command' -ErrorAction SilentlyContinue).'(default)'
 Check 'pmh:// scheme registered for current user' ($cmd -like '*pmh_app.exe*%1*')
@@ -21,5 +25,5 @@ Check 'second instance exits (single instance)' $exited
 Start-Sleep 2
 Check 'first instance still running after link hand-off' (-not $p1.HasExited)
 
-Get-Process pmh_app -ErrorAction SilentlyContinue | ForEach-Object { $_.Kill() }
+Get-Process pmh_app -ErrorAction SilentlyContinue | ForEach-Object { $_.Kill(); $_.WaitForExit(10000) | Out-Null }
 if ($fail -gt 0) { exit 1 }
