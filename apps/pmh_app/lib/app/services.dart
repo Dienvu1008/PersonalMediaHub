@@ -6,6 +6,8 @@ import '../core/url_intake.dart';
 import '../features/browser/browser_store.dart';
 import '../features/downloader/downloads_controller.dart';
 import '../features/downloader/resolver_backend.dart';
+import '../features/library/library_service.dart';
+import '../features/player/player_controller.dart';
 
 /// Application-wide services, provided through [ServicesScope].
 class AppServices {
@@ -16,6 +18,8 @@ class AppServices {
     required this.actions,
     required this.resolver,
     required this.browserStore,
+    required this.library,
+    required this.player,
     this.applyEngineSettings,
   });
 
@@ -25,6 +29,8 @@ class AppServices {
   final PlatformActions actions;
   final ResolverBackend resolver;
   final BrowserStore browserStore;
+  final LibraryService library;
+  final PlayerController player;
 
   /// Pushes concurrency / speed-limit settings into the engine.
   final Future<void> Function(AppSettings)? applyEngineSettings;

@@ -16,6 +16,10 @@ import 'features/downloader/download_backend.dart';
 import 'features/browser/browser_store.dart';
 import 'features/downloader/downloads_controller.dart';
 import 'features/downloader/resolver_backend.dart';
+import 'features/library/library_service.dart';
+import 'features/player/media_kit_engine.dart';
+import 'features/player/player_controller.dart';
+import 'package:media_kit/media_kit.dart';
 import 'src/rust/api/downloader.dart' as rust;
 import 'src/rust/frb_generated.dart';
 
@@ -32,6 +36,7 @@ Future<String> _defaultDownloadDir() async {
 Future<void> main(List<String> args) async {
   WidgetsFlutterBinding.ensureInitialized();
   await RustLib.init();
+  MediaKit.ensureInitialized();
 
   final dataDir = await getApplicationSupportDirectory();
   final settingsBackend = RustSettingsBackend();
@@ -76,6 +81,18 @@ Future<void> main(List<String> args) async {
     }
   }
 
+  final library = LibraryService(RustLibraryBackend());
+  final player = PlayerController(MediaKitEngine(), library);
+
+  // Completed downloads are added to the library automatically.
+  downloads.finished.listen((d) {
+    if (d.state == DownloadState.completed && d.finalPath != null) {
+      library.indexCompleted(d.finalPath!, sourceUrl: d.url);
+    }
+  });
+  // Pick up files that were downloaded while the app was closed (cheap: unchanged files are skipped).
+  library.scan(settings.downloadDir).catchError((_) => ScanSummary(indexed: 0, markedMissing: 0, errors: 0));
+
   final services = AppServices(
     downloads: downloads,
     settings: settings,
@@ -83,6 +100,8 @@ Future<void> main(List<String> args) async {
     actions: actions,
     resolver: RustResolverBackend(),
     browserStore: RustBrowserStore(),
+    library: library,
+    player: player,
     applyEngineSettings: apply,
   );
 

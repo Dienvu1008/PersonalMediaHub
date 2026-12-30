@@ -36,3 +36,10 @@ String? extractUrl(String? text) {
   if (uri == null || !uri.hasAuthority) return null;
   return url;
 }
+
+String formatDuration(Duration d) {
+  final h = d.inHours;
+  final m = d.inMinutes.remainder(60).toString().padLeft(h > 0 ? 2 : 1, '0');
+  final s = d.inSeconds.remainder(60).toString().padLeft(2, '0');
+  return h > 0 ? '$h:$m:$s' : '$m:$s';
+}

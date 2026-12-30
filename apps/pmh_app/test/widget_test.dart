@@ -10,7 +10,10 @@ import 'package:pmh_app/core/url_intake.dart';
 import 'package:pmh_app/features/browser/browser_store.dart';
 import 'package:pmh_app/features/downloader/download_backend.dart';
 import 'package:pmh_app/features/downloader/downloads_controller.dart';
+import 'package:pmh_app/features/player/player_controller.dart';
 import 'package:pmh_app/features/downloader/resolver_backend.dart';
+import 'package:pmh_app/features/library/library_service.dart';
+import 'support/fakes.dart';
 
 DownloadView view(String id, DownloadState state,
         {int total = 1000, int done = 0, String? error, String? kind}) =>
@@ -123,6 +126,8 @@ class FakeActions extends PlatformActions {
 }
 
 final resolver = FakeResolver();
+final libBackend = FakeLibraryBackend();
+final fakeEngine = FakeEngine();
 
 Future<(AppServices, FakeBackend)> setup(WidgetTester t) async {
   final backend = FakeBackend();
@@ -135,6 +140,8 @@ Future<(AppServices, FakeBackend)> setup(WidgetTester t) async {
     actions: FakeActions(),
     resolver: resolver,
     browserStore: FakeBrowserStore(),
+    library: LibraryService(libBackend),
+    player: PlayerController(fakeEngine, LibraryService(libBackend)),
   );
   await t.binding.setSurfaceSize(const Size(1000, 800));
   addTearDown(() => t.binding.setSurfaceSize(null));
@@ -301,5 +308,39 @@ void main() {
     expect(find.text('Add download'), findsWidgets);
     expect(find.widgetWithText(TextField, 'https://share.test/video.mp4'), findsOneWidget);
     expect(resolver.inspected, contains('https://share.test/video.mp4'), reason: 'shared links are inspected immediately');
+  });
+
+  testWidgets('library lists, searches, favorites and plays media', (t) async {
+    libBackend.items
+      ..clear()
+      ..addAll([
+        fakeItem(1, title: 'Sunrise', artist: 'Aria', durationMs: 180000),
+        fakeItem(2, title: 'Moonlight', artist: 'Bo'),
+      ]);
+    fakeEngine.opened.clear();
+    final (s, _) = await setup(t);
+    await t.tap(find.text('Library').first);
+    await t.pumpAndSettle();
+    expect(find.text('Sunrise'), findsOneWidget);
+    expect(find.text('Moonlight'), findsOneWidget);
+
+    await t.enterText(find.byType(TextField).first, 'moon');
+    await t.pumpAndSettle();
+    expect(find.text('Sunrise'), findsNothing);
+    expect(find.text('Moonlight'), findsOneWidget);
+
+    await t.tap(find.byTooltip('Add to favorites'));
+    await t.pumpAndSettle();
+    expect(libBackend.favorites[2], isTrue);
+
+    await t.tap(find.text('Moonlight'));
+    await t.pumpAndSettle();
+    expect(fakeEngine.opened, ['/m/2.mp3']);
+    expect(s.player.current!.id, 2);
+    expect(find.byTooltip('Pause'), findsWidgets, reason: 'mini player is visible while playing');
+
+    await t.tap(find.text('Playlists'));
+    await t.pumpAndSettle();
+    expect(find.textContaining('No playlists yet'), findsOneWidget);
   });
 }

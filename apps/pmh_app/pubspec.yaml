@@ -46,6 +46,10 @@ dependencies:
   window_manager: ^0.6.0
   local_notifier: ^0.1.6
   flutter_inappwebview: ^6.1.5
+  media_kit: ^1.2.6
+  media_kit_video: ^2.0.1
+  media_kit_libs_video: ^1.0.7
+  audio_service: ^0.18.19
 
 dev_dependencies:
   flutter_test:

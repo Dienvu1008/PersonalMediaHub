@@ -6,6 +6,8 @@ list(APPEND FLUTTER_PLUGIN_LIST
   app_links
   flutter_inappwebview_windows
   local_notifier
+  media_kit_libs_windows_video
+  media_kit_video
   url_launcher_windows
 )
 

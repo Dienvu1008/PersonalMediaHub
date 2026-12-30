@@ -7,6 +7,8 @@ import '../features/browser/browser_page.dart';
 import '../features/downloader/add_download_dialog.dart';
 import '../features/downloader/downloads_page.dart';
 import '../features/home/home_page.dart';
+import '../features/library/library_page.dart';
+import '../features/library/media_widgets.dart';
 import '../features/settings/settings_page.dart';
 import 'services.dart';
 
@@ -59,6 +61,7 @@ class _AppShellState extends State<AppShell> {
     (Icons.home_outlined, Icons.home, 'Home'),
     (Icons.public_outlined, Icons.public, 'Browser'),
     (Icons.download_outlined, Icons.download, 'Downloads'),
+    (Icons.library_music_outlined, Icons.library_music, 'Library'),
     (Icons.settings_outlined, Icons.settings, 'Settings'),
   ];
 
@@ -97,6 +100,8 @@ class _AppShellState extends State<AppShell> {
         return const BrowserPage();
       case 2:
         return const DownloadsPage();
+      case 3:
+        return const LibraryPage();
       default:
         return const SettingsPage();
     }
@@ -136,13 +141,13 @@ class _AppShellState extends State<AppShell> {
               ],
             ),
             const VerticalDivider(width: 1),
-            Expanded(child: body),
+            Expanded(child: Column(children: [Expanded(child: body), const MiniPlayer()])),
           ],
         ),
       );
     }
     return Scaffold(
-      body: body,
+      body: Column(children: [Expanded(child: body), const MiniPlayer()]),
       bottomNavigationBar: NavigationBar(
         selectedIndex: _index,
         onDestinationSelected: _select,

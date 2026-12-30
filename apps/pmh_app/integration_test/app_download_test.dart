@@ -1,10 +1,13 @@
 // End-to-end test: Flutter UI -> flutter_rust_bridge -> Rust engine -> SQLite -> disk.
 // Run with: flutter test integration_test/app_download_test.dart -d windows
 import 'dart:io';
+import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:media_kit/media_kit.dart';
+import 'package:pmh_app/features/player/media_kit_engine.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:path/path.dart' as p;
 import 'package:pmh_app/app/app.dart';
@@ -15,6 +18,9 @@ import 'package:pmh_app/core/url_intake.dart';
 import 'package:pmh_app/features/downloader/download_backend.dart';
 import 'package:pmh_app/features/browser/browser_store.dart';
 import 'package:pmh_app/features/downloader/downloads_controller.dart';
+import 'package:pmh_app/features/library/library_service.dart';
+import 'package:pmh_app/features/player/player_controller.dart';
+import '../test/support/fakes.dart' show FakeEngine;
 import 'package:pmh_app/features/downloader/resolver_backend.dart';
 import 'package:pmh_app/src/rust/api/downloader.dart' as rust;
 import 'package:pmh_app/src/rust/frb_generated.dart';
@@ -77,6 +83,7 @@ void main() {
 
   setUpAll(() async {
     await RustLib.init();
+    MediaKit.ensureInitialized();
     tmp = await Directory.systemTemp.createTemp('pmh_it_');
     server = await _startServer();
     // The engine's private-network guard is on by default; the test server is on loopback,
@@ -167,6 +174,8 @@ void main() {
     final settings = AppSettings(RustSettingsBackend(), defaultDownloadDir: dl());
     await settings.load();
     final controller = DownloadsController(RustDownloadBackend())..start();
+    final library = LibraryService(RustLibraryBackend());
+    final player = PlayerController(FakeEngine(), library);
     services = AppServices(
       downloads: controller,
       settings: settings,
@@ -174,6 +183,8 @@ void main() {
       actions: DesktopPlatformActions(),
       resolver: RustResolverBackend(),
       browserStore: RustBrowserStore(),
+      library: library,
+      player: player,
     );
     await t.pumpWidget(PmhApp(services: services));
     await t.pumpAndSettle();
@@ -193,6 +204,8 @@ void main() {
     final intake = UrlIntake();
     final seen = <String>[];
     intake.events.listen((e) => seen.add(e.url));
+    final library = LibraryService(RustLibraryBackend());
+    final player = PlayerController(FakeEngine(), library);
     services = AppServices(
       downloads: DownloadsController(RustDownloadBackend())..start(),
       settings: settings,
@@ -200,6 +213,8 @@ void main() {
       actions: DesktopPlatformActions(),
       resolver: RustResolverBackend(),
       browserStore: RustBrowserStore(),
+      library: library,
+      player: player,
     );
     await t.pumpWidget(PmhApp(services: services));
     await t.pumpAndSettle();
@@ -227,5 +242,73 @@ void main() {
     await t.tap(find.byTooltip('Check and download').first);
     await t.pumpAndSettle();
     expect(seen, isNotEmpty);
+  });
+
+  testWidgets('library indexes a WAV file and the real player plays, seeks and saves position', (t) async {
+    // 3 seconds of a 440 Hz tone, 16-bit mono PCM.
+    const rate = 22050;
+    const seconds = 3;
+    final samples = rate * seconds;
+    final data = BytesBuilder();
+    for (var i = 0; i < samples; i++) {
+      final v = (32767 * 0.3 * math.sin(2 * math.pi * 440 * i / rate)).round();
+      data.add([v & 0xff, (v >> 8) & 0xff]);
+    }
+    final pcm = data.toBytes();
+    final h = ByteData(44);
+    void str(int o, String s) {
+      for (var i = 0; i < s.length; i++) {
+        h.setUint8(o + i, s.codeUnitAt(i));
+      }
+    }
+
+    str(0, 'RIFF');
+    h.setUint32(4, 36 + pcm.length, Endian.little);
+    str(8, 'WAVE');
+    str(12, 'fmt ');
+    h.setUint32(16, 16, Endian.little);
+    h.setUint16(20, 1, Endian.little);
+    h.setUint16(22, 1, Endian.little);
+    h.setUint32(24, rate, Endian.little);
+    h.setUint32(28, rate * 2, Endian.little);
+    h.setUint16(32, 2, Endian.little);
+    h.setUint16(34, 16, Endian.little);
+    str(36, 'data');
+    h.setUint32(40, pcm.length, Endian.little);
+    final wav = File(p.join(tmp.path, 'dl', 'tone.wav'))..createSync(recursive: true);
+    wav.writeAsBytesSync([...h.buffer.asUint8List(), ...pcm]);
+
+    Future<T> step<T>(String name, Future<T> f) => f.timeout(const Duration(seconds: 20), onTimeout: () => throw StateError('step timed out: $name'));
+    final backend = RustLibraryBackend();
+    final library = LibraryService(backend);
+    final item = await step('index', library.indexCompleted(wav.path, sourceUrl: 'http://example.test/tone.wav'));
+    expect(item, isNotNull);
+    expect(item!.mediaType, 'audio');
+    expect(item.durationMs, isNotNull, reason: 'duration is read from the WAV header');
+    expect((item.durationMs!.toInt() - 3000).abs(), lessThan(100));
+
+    final found = await step('query', backend.query(mediaType: 'audio', search: 'tone'));
+    expect(found.map((m) => m.id), contains(item.id));
+
+    final engine = await step('engine', Future(MediaKitEngine.new));
+    final player = PlayerController(engine, library);
+    await step('open', player.playOne(item));
+    var advanced = false;
+    for (var i = 0; i < 50 && !advanced; i++) {
+      await Future<void>.delayed(const Duration(milliseconds: 100));
+      advanced = player.position > const Duration(milliseconds: 400);
+    }
+    expect(advanced, isTrue, reason: 'libmpv should advance the playback position');
+    expect(player.isPlaying, isTrue);
+
+    await step('seek', player.seek(const Duration(milliseconds: 1800)));
+    await step('pause', player.pause());
+    await Future<void>.delayed(const Duration(milliseconds: 300));
+    expect(player.isPlaying, isFalse);
+
+    // The position was persisted through Rust/SQLite.
+    final after = (await backend.query(mediaType: 'audio', search: 'tone')).first;
+    expect(after.positionMs.toInt(), greaterThan(1000));
+    await step('stop', player.stop());
   });
 }
