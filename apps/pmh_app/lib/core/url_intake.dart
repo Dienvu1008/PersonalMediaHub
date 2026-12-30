@@ -28,9 +28,17 @@ class UrlIntake {
   }
 
   /// Returns true when a usable http(s) URL was found.
+  String? _lastUrl;
+  DateTime _lastAt = DateTime.fromMillisecondsSinceEpoch(0);
+
   bool submit(String? raw, IntakeSource source) {
     final url = extractUrl(unwrapPmhScheme(raw));
     if (url == null) return false;
+    // The same link often arrives twice (command line + forwarded link); show it once.
+    final now = DateTime.now();
+    if (url == _lastUrl && now.difference(_lastAt) < const Duration(seconds: 3)) return true;
+    _lastUrl = url;
+    _lastAt = now;
     final e = IntakeEvent(url, source);
     if (_controller.hasListener) {
       _controller.add(e);

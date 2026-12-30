@@ -48,6 +48,11 @@ class DownloadsController extends ChangeNotifier {
   List<DownloadView> _items = const [];
   String? lastError;
   bool _started = false;
+  final _finished = StreamController<DownloadView>.broadcast();
+  Map<String, DownloadState>? _lastStates;
+
+  /// Emits when a job newly reaches Completed or Failed (not for history loaded at startup).
+  Stream<DownloadView> get finished => _finished.stream;
   bool get started => _started;
 
   List<DownloadView> get items => _items;
@@ -65,12 +70,26 @@ class DownloadsController extends ChangeNotifier {
     if (_started) return;
     _started = true;
     _sub = backend.watch().listen((list) {
+      _detectFinished(list);
       _items = list;
       notifyListeners();
     }, onError: (Object e) {
       lastError = e.toString();
       notifyListeners();
     });
+  }
+
+  void _detectFinished(List<DownloadView> list) {
+    final prev = _lastStates;
+    _lastStates = {for (final d in list) d.id: d.state};
+    if (prev == null) return;
+    for (final d in list) {
+      final before = prev[d.id];
+      if (before == null || before == d.state) continue;
+      if (d.state == DownloadState.completed || d.state == DownloadState.failed) {
+        _finished.add(d);
+      }
+    }
   }
 
   Future<T?> _guard<T>(Future<T> Function() f) async {
@@ -129,6 +148,7 @@ class DownloadsController extends ChangeNotifier {
   @override
   void dispose() {
     _sub?.cancel();
+    _finished.close();
     super.dispose();
   }
 }

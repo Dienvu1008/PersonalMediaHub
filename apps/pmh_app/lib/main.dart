@@ -9,6 +9,7 @@ import 'app/app.dart';
 import 'app/services.dart';
 import 'core/platform_actions.dart';
 import 'platform/android_host.dart';
+import 'platform/windows_host.dart';
 import 'core/settings_store.dart';
 import 'core/url_intake.dart';
 import 'features/downloader/download_backend.dart';
@@ -68,6 +69,9 @@ Future<void> main(List<String> args) async {
     actions = host;
   } else {
     actions = DesktopPlatformActions();
+    if (Platform.isWindows) {
+      await WindowsHost(downloads).init(intake);
+    }
   }
 
   final services = AppServices(
