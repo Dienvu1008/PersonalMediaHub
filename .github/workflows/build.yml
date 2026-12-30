@@ -30,8 +30,12 @@ jobs:
           cache: true
       - run: flutter pub get
       - run: flutter build windows --release
+      - name: Install FFmpeg (Media Studio end-to-end test must run)
+        run: choco install ffmpeg -y --no-progress
       - name: Windows end-to-end tests (Flutter -> Rust -> disk, WebView2, libmpv)
         run: flutter test integration_test/app_download_test.dart -d windows
+        env:
+          PMH_REQUIRE_FFMPEG: '1'
       - uses: actions/upload-artifact@v4
         with:
           name: pmh-windows-x64

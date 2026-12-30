@@ -248,9 +248,9 @@ void main() {
   });
 
   testWidgets('library indexes a WAV file and the real player plays, seeks and saves position', (t) async {
-    // 3 seconds of a 440 Hz tone, 16-bit mono PCM.
+    // 10 seconds of a 440 Hz tone, 16-bit mono PCM (long enough not to end while a slow VM starts playback).
     const rate = 22050;
-    const seconds = 3;
+    const seconds = 10;
     final samples = rate * seconds;
     final data = BytesBuilder();
     for (var i = 0; i < samples; i++) {
@@ -288,16 +288,21 @@ void main() {
     expect(item, isNotNull);
     expect(item!.mediaType, 'audio');
     expect(item.durationMs, isNotNull, reason: 'duration is read from the WAV header');
-    expect((item.durationMs!.toInt() - 3000).abs(), lessThan(100));
+    expect((item.durationMs!.toInt() - 10000).abs(), lessThan(100));
 
     final found = await step('query', backend.query(mediaType: 'audio', search: 'tone'));
     expect(found.map((m) => m.id), contains(item.id));
 
     final engine = await step('engine', Future(MediaKitEngine.new));
+    if (Platform.environment['CI'] == 'true') {
+      // CI VMs have no sound device; libmpv's clock follows audio output, so use its null output.
+      await (engine.player.platform as NativePlayer).setProperty('ao', 'null');
+    }
     final player = PlayerController(engine, library);
     await step('open', player.playOne(item));
     var advanced = false;
-    for (var i = 0; i < 50 && !advanced; i++) {
+    // Starting playback can take several seconds on a loaded machine or a CI VM.
+    for (var i = 0; i < 150 && !advanced; i++) {
       await Future<void>.delayed(const Duration(milliseconds: 100));
       advanced = player.position > const Duration(milliseconds: 400);
     }
