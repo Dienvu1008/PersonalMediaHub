@@ -1,6 +1,12 @@
 //! SQLite persistence for Personal Media Hub.
 
+mod library;
 mod migrations;
+mod restore;
+
+pub use restore::{apply_pending_restore, pending_restore_path};
+
+pub use library::*;
 
 use pmh_domain::{DownloadJob, ErrorKind, JobPriority, JobState, PmhError};
 use rusqlite::{params, Connection, OptionalExtension, Row};

@@ -14,6 +14,7 @@ pmh_storage = { path = "../pmh_storage" }
 pmh_downloader = { path = "../pmh_downloader" }
 pmh_net = { path = "../pmh_net" }
 pmh_resolver = { path = "../pmh_resolver" }
+pmh_metadata = { path = "../pmh_metadata" }
 tokio.workspace = true
 
 [lints.rust]

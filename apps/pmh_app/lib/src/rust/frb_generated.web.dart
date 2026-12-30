@@ -8,6 +8,7 @@
 
 import 'api/browser.dart';
 import 'api/downloader.dart';
+import 'api/library.dart';
 import 'api/resolver.dart';
 
 import 'dart:async';
@@ -57,6 +58,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   PlatformInt64 dco_decode_box_autoadd_i_64(dynamic raw);
 
   @protected
+  LibraryQuery dco_decode_box_autoadd_library_query(dynamic raw);
+
+  @protected
   BigInt dco_decode_box_autoadd_u_64(dynamic raw);
 
   @protected
@@ -90,6 +94,15 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   PlatformInt64 dco_decode_i_64(dynamic raw);
 
   @protected
+  LibraryQuery dco_decode_library_query(dynamic raw);
+
+  @protected
+  LibrarySort dco_decode_library_sort(dynamic raw);
+
+  @protected
+  List<String> dco_decode_list_String(dynamic raw);
+
+  @protected
   List<AdapterView> dco_decode_list_adapter_view(dynamic raw);
 
   @protected
@@ -105,7 +118,22 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<HistoryItem> dco_decode_list_history_item(dynamic raw);
 
   @protected
+  List<List<MediaItem>> dco_decode_list_list_media_item(dynamic raw);
+
+  @protected
+  List<MediaItem> dco_decode_list_media_item(dynamic raw);
+
+  @protected
+  List<PlaylistEntry> dco_decode_list_playlist_entry(dynamic raw);
+
+  @protected
+  List<PlaylistView> dco_decode_list_playlist_view(dynamic raw);
+
+  @protected
   Uint8List dco_decode_list_prim_u_8_strict(dynamic raw);
+
+  @protected
+  MediaItem dco_decode_media_item(dynamic raw);
 
   @protected
   MediaKind dco_decode_media_kind(dynamic raw);
@@ -123,10 +151,25 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   BigInt? dco_decode_opt_box_autoadd_u_64(dynamic raw);
 
   @protected
+  Uint8List? dco_decode_opt_list_prim_u_8_strict(dynamic raw);
+
+  @protected
   PlaybackSupport dco_decode_playback_support(dynamic raw);
 
   @protected
+  PlaylistEntry dco_decode_playlist_entry(dynamic raw);
+
+  @protected
+  PlaylistView dco_decode_playlist_view(dynamic raw);
+
+  @protected
   RecoveryInfo dco_decode_recovery_info(dynamic raw);
+
+  @protected
+  ScanSummary dco_decode_scan_summary(dynamic raw);
+
+  @protected
+  StorageReport dco_decode_storage_report(dynamic raw);
 
   @protected
   int dco_decode_u_32(dynamic raw);
@@ -174,6 +217,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   PlatformInt64 sse_decode_box_autoadd_i_64(SseDeserializer deserializer);
 
   @protected
+  LibraryQuery sse_decode_box_autoadd_library_query(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   BigInt sse_decode_box_autoadd_u_64(SseDeserializer deserializer);
 
   @protected
@@ -207,6 +255,15 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   PlatformInt64 sse_decode_i_64(SseDeserializer deserializer);
 
   @protected
+  LibraryQuery sse_decode_library_query(SseDeserializer deserializer);
+
+  @protected
+  LibrarySort sse_decode_library_sort(SseDeserializer deserializer);
+
+  @protected
+  List<String> sse_decode_list_String(SseDeserializer deserializer);
+
+  @protected
   List<AdapterView> sse_decode_list_adapter_view(SseDeserializer deserializer);
 
   @protected
@@ -226,7 +283,28 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<HistoryItem> sse_decode_list_history_item(SseDeserializer deserializer);
 
   @protected
+  List<List<MediaItem>> sse_decode_list_list_media_item(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  List<MediaItem> sse_decode_list_media_item(SseDeserializer deserializer);
+
+  @protected
+  List<PlaylistEntry> sse_decode_list_playlist_entry(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  List<PlaylistView> sse_decode_list_playlist_view(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   Uint8List sse_decode_list_prim_u_8_strict(SseDeserializer deserializer);
+
+  @protected
+  MediaItem sse_decode_media_item(SseDeserializer deserializer);
 
   @protected
   MediaKind sse_decode_media_kind(SseDeserializer deserializer);
@@ -244,10 +322,25 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   BigInt? sse_decode_opt_box_autoadd_u_64(SseDeserializer deserializer);
 
   @protected
+  Uint8List? sse_decode_opt_list_prim_u_8_strict(SseDeserializer deserializer);
+
+  @protected
   PlaybackSupport sse_decode_playback_support(SseDeserializer deserializer);
 
   @protected
+  PlaylistEntry sse_decode_playlist_entry(SseDeserializer deserializer);
+
+  @protected
+  PlaylistView sse_decode_playlist_view(SseDeserializer deserializer);
+
+  @protected
   RecoveryInfo sse_decode_recovery_info(SseDeserializer deserializer);
+
+  @protected
+  ScanSummary sse_decode_scan_summary(SseDeserializer deserializer);
+
+  @protected
+  StorageReport sse_decode_storage_report(SseDeserializer deserializer);
 
   @protected
   int sse_decode_u_32(SseDeserializer deserializer);
@@ -304,6 +397,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_box_autoadd_library_query(
+    LibraryQuery self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_box_autoadd_u_64(BigInt self, SseSerializer serializer);
 
   @protected
@@ -340,6 +439,15 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_i_64(PlatformInt64 self, SseSerializer serializer);
 
   @protected
+  void sse_encode_library_query(LibraryQuery self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_library_sort(LibrarySort self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_list_String(List<String> self, SseSerializer serializer);
+
+  @protected
   void sse_encode_list_adapter_view(
     List<AdapterView> self,
     SseSerializer serializer,
@@ -370,10 +478,37 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_list_list_media_item(
+    List<List<MediaItem>> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_media_item(
+    List<MediaItem> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_playlist_entry(
+    List<PlaylistEntry> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_playlist_view(
+    List<PlaylistView> self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_list_prim_u_8_strict(
     Uint8List self,
     SseSerializer serializer,
   );
+
+  @protected
+  void sse_encode_media_item(MediaItem self, SseSerializer serializer);
 
   @protected
   void sse_encode_media_kind(MediaKind self, SseSerializer serializer);
@@ -394,13 +529,31 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_opt_box_autoadd_u_64(BigInt? self, SseSerializer serializer);
 
   @protected
+  void sse_encode_opt_list_prim_u_8_strict(
+    Uint8List? self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_playback_support(
     PlaybackSupport self,
     SseSerializer serializer,
   );
 
   @protected
+  void sse_encode_playlist_entry(PlaylistEntry self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_playlist_view(PlaylistView self, SseSerializer serializer);
+
+  @protected
   void sse_encode_recovery_info(RecoveryInfo self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_scan_summary(ScanSummary self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_storage_report(StorageReport self, SseSerializer serializer);
 
   @protected
   void sse_encode_u_32(int self, SseSerializer serializer);

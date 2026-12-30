@@ -142,6 +142,9 @@ pub async fn init_engine(config: EngineConfig) -> Result<RecoveryInfo, String> {
     if let Some(parent) = path.parent() {
         std::fs::create_dir_all(parent).map_err(|e| format!("Cannot create data folder: {e}"))?;
     }
+    crate::engine::remember_db_path(path.clone());
+    // A restore staged by the previous session is applied before the database is opened.
+    pmh_storage::apply_pending_restore(&path).map_err(|e| format!("Could not apply the staged backup: {e}"))?;
     let db = Arc::new(Database::open(&path).map_err(|e| e.to_string())?);
     let allow_private = config.allow_private_network
         || db.get_setting("allow_private_network").ok().flatten().as_deref() == Some("true");

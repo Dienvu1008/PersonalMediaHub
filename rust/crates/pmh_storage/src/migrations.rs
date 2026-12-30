@@ -68,7 +68,44 @@ const MIGRATIONS: &[&str] = &[
         created_at INTEGER NOT NULL
     );
     "#,
-];
+    // v3: media library and playlists
+    r#"
+    CREATE TABLE media_files (
+        id             INTEGER PRIMARY KEY AUTOINCREMENT,
+        path           TEXT NOT NULL UNIQUE,
+        file_name      TEXT NOT NULL,
+        media_type     TEXT NOT NULL,
+        mime_type      TEXT,
+        size_bytes     INTEGER NOT NULL,
+        modified_at    INTEGER NOT NULL,
+        added_at       INTEGER NOT NULL,
+        title          TEXT,
+        artist         TEXT,
+        album          TEXT,
+        duration_ms    INTEGER,
+        favorite       INTEGER NOT NULL DEFAULT 0,
+        missing        INTEGER NOT NULL DEFAULT 0,
+        quick_hash     TEXT,
+        position_ms    INTEGER NOT NULL DEFAULT 0,
+        last_played_at INTEGER,
+        source_url     TEXT
+    );
+    CREATE INDEX idx_media_type ON media_files(media_type);
+    CREATE INDEX idx_media_hash ON media_files(quick_hash);
+
+    CREATE TABLE playlists (
+        id         INTEGER PRIMARY KEY AUTOINCREMENT,
+        name       TEXT NOT NULL UNIQUE,
+        created_at INTEGER NOT NULL
+    );
+    CREATE TABLE playlist_items (
+        id          INTEGER PRIMARY KEY AUTOINCREMENT,
+        playlist_id INTEGER NOT NULL REFERENCES playlists(id) ON DELETE CASCADE,
+        media_id    INTEGER NOT NULL REFERENCES media_files(id) ON DELETE CASCADE,
+        position    INTEGER NOT NULL
+    );
+    CREATE INDEX idx_playlist_items ON playlist_items(playlist_id, position);
+    "#,];
 
 pub fn latest_version() -> i64 {
     MIGRATIONS.len() as i64
