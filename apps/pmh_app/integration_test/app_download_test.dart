@@ -20,6 +20,7 @@ import 'package:pmh_app/features/browser/browser_store.dart';
 import 'package:pmh_app/features/downloader/downloads_controller.dart';
 import 'package:pmh_app/features/library/library_service.dart';
 import 'package:pmh_app/features/player/player_controller.dart';
+import 'package:pmh_app/features/studio/studio_backend.dart';
 import '../test/support/fakes.dart' show FakeEngine;
 import 'package:pmh_app/features/downloader/resolver_backend.dart';
 import 'package:pmh_app/src/rust/api/downloader.dart' as rust;
@@ -185,6 +186,7 @@ void main() {
       browserStore: RustBrowserStore(),
       library: library,
       player: player,
+      studio: RustStudioBackend(),
     );
     await t.pumpWidget(PmhApp(services: services));
     await t.pumpAndSettle();
@@ -215,6 +217,7 @@ void main() {
       browserStore: RustBrowserStore(),
       library: library,
       player: player,
+      studio: RustStudioBackend(),
     );
     await t.pumpWidget(PmhApp(services: services));
     await t.pumpAndSettle();
@@ -310,5 +313,32 @@ void main() {
     final after = (await backend.query(mediaType: 'audio', search: 'tone')).first;
     expect(after.positionMs.toInt(), greaterThan(1000));
     await step('stop', player.stop());
+  });
+
+  testWidgets('Media Studio cuts and converts through Rust + FFmpeg without touching the input', (t) async {
+    final studio = RustStudioBackend();
+    final ffDir = Platform.environment['PMH_FFMPEG_DIR'];
+    final st = await studio.status(ffDir);
+    if (!st.available && Platform.environment['PMH_REQUIRE_FFMPEG'] != '1') {
+      // Reported, not silently passed: CI sets PMH_REQUIRE_FFMPEG=1.
+      debugPrint('WARNING: FFmpeg unavailable, Media Studio test did not run: ${st.detail}');
+      return;
+    }
+    expect(st.available, isTrue, reason: st.detail);
+    final wav = File(p.join(tmp.path, 'dl', 'tone.wav'));
+    expect(wav.existsSync(), isTrue, reason: 'created by the player test');
+    final before = wav.readAsBytesSync();
+    final info = await studio.inspect(ffDir, wav.path);
+    expect(info.hasAudio, isTrue);
+    final cuts = await studio.cut(ffDir, wav.path, [
+      StudioSegment(startMs: BigInt.from(500), endMs: BigInt.from(1500)),
+      StudioSegment(startMs: BigInt.from(2000), endMs: BigInt.from(2900)),
+    ], precise: true, fadeMs: 100);
+    expect(cuts, hasLength(2));
+    final first = await studio.inspect(ffDir, cuts.first);
+    expect((first.durationMs!.toInt() - 1000).abs(), lessThan(60));
+    final converted = await studio.batchConvert(ffDir, [wav.path], StudioAudioFormat.mp3, 128);
+    expect(converted.single, endsWith('.mp3'));
+    expect(wav.readAsBytesSync(), orderedEquals(before), reason: 'original unchanged');
   });
 }

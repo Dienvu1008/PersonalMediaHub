@@ -34,6 +34,18 @@ class AppSettings extends ChangeNotifier {
   static const kThemeMode = 'theme_mode';
   static const kMaxConcurrent = 'max_concurrent';
   static const kSpeedLimitKbps = 'speed_limit_kbps';
+  static const kFfmpegDir = 'ffmpeg_dir';
+
+  String? _ffmpegDir;
+
+  /// Folder containing ffmpeg/ffprobe; empty means app folder, then PATH.
+  String? get ffmpegDir => _ffmpegDir;
+
+  Future<void> setFfmpegDir(String? dir) async {
+    _ffmpegDir = (dir == null || dir.trim().isEmpty) ? null : dir.trim();
+    await _backend.set(kFfmpegDir, _ffmpegDir ?? '');
+    notifyListeners();
+  }
 
   String? _downloadDir;
   ThemeMode _themeMode = ThemeMode.system;
@@ -49,6 +61,8 @@ class AppSettings extends ChangeNotifier {
 
   Future<void> load() async {
     _downloadDir = await _backend.get(kDownloadDir);
+    final ff = await _backend.get(kFfmpegDir);
+    _ffmpegDir = (ff == null || ff.isEmpty) ? null : ff;
     final tm = await _backend.get(kThemeMode);
     _themeMode = ThemeMode.values.firstWhere((m) => m.name == tm,
         orElse: () => ThemeMode.system);

@@ -7,6 +7,7 @@ import 'api/browser.dart';
 import 'api/downloader.dart';
 import 'api/library.dart';
 import 'api/resolver.dart';
+import 'api/studio.dart';
 
 import 'dart:async';
 import 'dart:convert';
@@ -57,6 +58,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   LibraryQuery dco_decode_box_autoadd_library_query(dynamic raw);
+
+  @protected
+  int dco_decode_box_autoadd_u_32(dynamic raw);
 
   @protected
   BigInt dco_decode_box_autoadd_u_64(dynamic raw);
@@ -131,6 +135,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   Uint8List dco_decode_list_prim_u_8_strict(dynamic raw);
 
   @protected
+  List<StudioSegment> dco_decode_list_studio_segment(dynamic raw);
+
+  @protected
+  List<StudioStream> dco_decode_list_studio_stream(dynamic raw);
+
+  @protected
   MediaItem dco_decode_media_item(dynamic raw);
 
   @protected
@@ -144,6 +154,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   PlatformInt64? dco_decode_opt_box_autoadd_i_64(dynamic raw);
+
+  @protected
+  int? dco_decode_opt_box_autoadd_u_32(dynamic raw);
 
   @protected
   BigInt? dco_decode_opt_box_autoadd_u_64(dynamic raw);
@@ -168,6 +181,21 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   StorageReport dco_decode_storage_report(dynamic raw);
+
+  @protected
+  StudioAudioFormat dco_decode_studio_audio_format(dynamic raw);
+
+  @protected
+  StudioInfo dco_decode_studio_info(dynamic raw);
+
+  @protected
+  StudioSegment dco_decode_studio_segment(dynamic raw);
+
+  @protected
+  StudioStatus dco_decode_studio_status(dynamic raw);
+
+  @protected
+  StudioStream dco_decode_studio_stream(dynamic raw);
 
   @protected
   int dco_decode_u_32(dynamic raw);
@@ -218,6 +246,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   LibraryQuery sse_decode_box_autoadd_library_query(
     SseDeserializer deserializer,
   );
+
+  @protected
+  int sse_decode_box_autoadd_u_32(SseDeserializer deserializer);
 
   @protected
   BigInt sse_decode_box_autoadd_u_64(SseDeserializer deserializer);
@@ -302,6 +333,16 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   Uint8List sse_decode_list_prim_u_8_strict(SseDeserializer deserializer);
 
   @protected
+  List<StudioSegment> sse_decode_list_studio_segment(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  List<StudioStream> sse_decode_list_studio_stream(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   MediaItem sse_decode_media_item(SseDeserializer deserializer);
 
   @protected
@@ -315,6 +356,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   PlatformInt64? sse_decode_opt_box_autoadd_i_64(SseDeserializer deserializer);
+
+  @protected
+  int? sse_decode_opt_box_autoadd_u_32(SseDeserializer deserializer);
 
   @protected
   BigInt? sse_decode_opt_box_autoadd_u_64(SseDeserializer deserializer);
@@ -339,6 +383,23 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   StorageReport sse_decode_storage_report(SseDeserializer deserializer);
+
+  @protected
+  StudioAudioFormat sse_decode_studio_audio_format(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  StudioInfo sse_decode_studio_info(SseDeserializer deserializer);
+
+  @protected
+  StudioSegment sse_decode_studio_segment(SseDeserializer deserializer);
+
+  @protected
+  StudioStatus sse_decode_studio_status(SseDeserializer deserializer);
+
+  @protected
+  StudioStream sse_decode_studio_stream(SseDeserializer deserializer);
 
   @protected
   int sse_decode_u_32(SseDeserializer deserializer);
@@ -399,6 +460,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
     LibraryQuery self,
     SseSerializer serializer,
   );
+
+  @protected
+  void sse_encode_box_autoadd_u_32(int self, SseSerializer serializer);
 
   @protected
   void sse_encode_box_autoadd_u_64(BigInt self, SseSerializer serializer);
@@ -506,6 +570,18 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_list_studio_segment(
+    List<StudioSegment> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_studio_stream(
+    List<StudioStream> self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_media_item(MediaItem self, SseSerializer serializer);
 
   @protected
@@ -522,6 +598,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
     PlatformInt64? self,
     SseSerializer serializer,
   );
+
+  @protected
+  void sse_encode_opt_box_autoadd_u_32(int? self, SseSerializer serializer);
 
   @protected
   void sse_encode_opt_box_autoadd_u_64(BigInt? self, SseSerializer serializer);
@@ -552,6 +631,24 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_storage_report(StorageReport self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_studio_audio_format(
+    StudioAudioFormat self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_studio_info(StudioInfo self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_studio_segment(StudioSegment self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_studio_status(StudioStatus self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_studio_stream(StudioStream self, SseSerializer serializer);
 
   @protected
   void sse_encode_u_32(int self, SseSerializer serializer);

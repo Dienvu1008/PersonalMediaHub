@@ -19,6 +19,7 @@ import 'features/downloader/resolver_backend.dart';
 import 'features/library/library_service.dart';
 import 'features/player/media_kit_engine.dart';
 import 'features/player/player_controller.dart';
+import 'features/studio/studio_backend.dart';
 import 'package:media_kit/media_kit.dart';
 import 'src/rust/api/downloader.dart' as rust;
 import 'src/rust/frb_generated.dart';
@@ -102,6 +103,7 @@ Future<void> main(List<String> args) async {
     browserStore: RustBrowserStore(),
     library: library,
     player: player,
+    studio: RustStudioBackend(),
     applyEngineSettings: apply,
   );
 

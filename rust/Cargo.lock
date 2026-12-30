@@ -1490,6 +1490,7 @@ dependencies = [
  "flutter_rust_bridge",
  "pmh_domain",
  "pmh_downloader",
+ "pmh_media",
  "pmh_metadata",
  "pmh_net",
  "pmh_resolver",

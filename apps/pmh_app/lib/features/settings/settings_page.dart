@@ -79,6 +79,22 @@ class SettingsPage extends StatelessWidget {
                   },
                 ),
               ),
+              if (canPickFolder)
+                ListTile(
+                  leading: const Icon(Icons.movie_filter_outlined),
+                  title: const Text('FFmpeg folder (Media Studio)'),
+                  subtitle: Text(st.ffmpegDir ?? 'Automatic: app folder, then PATH'),
+                  trailing: Wrap(spacing: 8, children: [
+                    if (st.ffmpegDir != null) TextButton(onPressed: () => st.setFfmpegDir(null), child: const Text('Reset')),
+                    OutlinedButton(
+                      onPressed: () async {
+                        final uri = await FilePicker.pickDirectory(dialogTitle: 'Folder containing ffmpeg.exe and ffprobe.exe');
+                        if (uri != null) await st.setFfmpegDir(uri.toFilePath());
+                      },
+                      child: const Text('Change'),
+                    ),
+                  ]),
+                ),
               const _Header('Appearance'),
               ListTile(
                 leading: const Icon(Icons.brightness_6),

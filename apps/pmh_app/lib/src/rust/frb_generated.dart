@@ -7,6 +7,7 @@ import 'api/browser.dart';
 import 'api/downloader.dart';
 import 'api/library.dart';
 import 'api/resolver.dart';
+import 'api/studio.dart';
 
 import 'dart:async';
 import 'dart:convert';
@@ -72,7 +73,7 @@ class RustLib extends BaseEntrypoint<RustLibApi, RustLibApiImpl, RustLibWire> {
   String get codegenVersion => '2.13.0';
 
   @override
-  int get rustContentHash => 1266270587;
+  int get rustContentHash => -803656813;
 
   static const kDefaultExternalLibraryLoaderConfig =
       ExternalLibraryLoaderConfig(
@@ -237,6 +238,63 @@ abstract class RustLibApi extends BaseApi {
   });
 
   Future<void> crateApiDownloaderShutdownEngine();
+
+  Future<List<String>> crateApiStudioStudioBatchConvert({
+    String? ffmpegDir,
+    required List<String> inputs,
+    String? outputDir,
+    required StudioAudioFormat format,
+    required int bitrateKbps,
+  });
+
+  Future<String> crateApiStudioStudioConcatenate({
+    String? ffmpegDir,
+    required List<String> inputs,
+    required String outputDir,
+    required String name,
+    required StudioAudioFormat format,
+    required int bitrateKbps,
+  });
+
+  Future<List<String>> crateApiStudioStudioCut({
+    String? ffmpegDir,
+    required String input,
+    String? outputDir,
+    required List<StudioSegment> segments,
+    required bool precise,
+    required BigInt fadeMs,
+  });
+
+  Future<String> crateApiStudioStudioExtractAudio({
+    String? ffmpegDir,
+    required String input,
+    String? outputDir,
+    required StudioAudioFormat format,
+    required int bitrateKbps,
+  });
+
+  Future<StudioInfo> crateApiStudioStudioInspect({
+    String? ffmpegDir,
+    required String input,
+  });
+
+  Future<StudioStatus> crateApiStudioStudioStatus({String? ffmpegDir});
+
+  Future<String> crateApiStudioStudioThumbnail({
+    String? ffmpegDir,
+    required String input,
+    String? outputDir,
+    required BigInt atMs,
+  });
+
+  Future<String> crateApiStudioStudioWriteMetadata({
+    String? ffmpegDir,
+    required String input,
+    String? outputDir,
+    String? title,
+    String? artist,
+    String? album,
+  });
 
   Stream<List<DownloadView>> crateApiDownloaderWatchDownloads();
 }
@@ -1694,6 +1752,339 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       const TaskConstMeta(debugName: "shutdown_engine", argNames: []);
 
   @override
+  Future<List<String>> crateApiStudioStudioBatchConvert({
+    String? ffmpegDir,
+    required List<String> inputs,
+    String? outputDir,
+    required StudioAudioFormat format,
+    required int bitrateKbps,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_opt_String(ffmpegDir, serializer);
+          sse_encode_list_String(inputs, serializer);
+          sse_encode_opt_String(outputDir, serializer);
+          sse_encode_studio_audio_format(format, serializer);
+          sse_encode_u_32(bitrateKbps, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 48,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_list_String,
+          decodeErrorData: sse_decode_String,
+        ),
+        constMeta: kCrateApiStudioStudioBatchConvertConstMeta,
+        argValues: [ffmpegDir, inputs, outputDir, format, bitrateKbps],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiStudioStudioBatchConvertConstMeta =>
+      const TaskConstMeta(
+        debugName: "studio_batch_convert",
+        argNames: ["ffmpegDir", "inputs", "outputDir", "format", "bitrateKbps"],
+      );
+
+  @override
+  Future<String> crateApiStudioStudioConcatenate({
+    String? ffmpegDir,
+    required List<String> inputs,
+    required String outputDir,
+    required String name,
+    required StudioAudioFormat format,
+    required int bitrateKbps,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_opt_String(ffmpegDir, serializer);
+          sse_encode_list_String(inputs, serializer);
+          sse_encode_String(outputDir, serializer);
+          sse_encode_String(name, serializer);
+          sse_encode_studio_audio_format(format, serializer);
+          sse_encode_u_32(bitrateKbps, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 49,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_String,
+          decodeErrorData: sse_decode_String,
+        ),
+        constMeta: kCrateApiStudioStudioConcatenateConstMeta,
+        argValues: [ffmpegDir, inputs, outputDir, name, format, bitrateKbps],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiStudioStudioConcatenateConstMeta =>
+      const TaskConstMeta(
+        debugName: "studio_concatenate",
+        argNames: [
+          "ffmpegDir",
+          "inputs",
+          "outputDir",
+          "name",
+          "format",
+          "bitrateKbps",
+        ],
+      );
+
+  @override
+  Future<List<String>> crateApiStudioStudioCut({
+    String? ffmpegDir,
+    required String input,
+    String? outputDir,
+    required List<StudioSegment> segments,
+    required bool precise,
+    required BigInt fadeMs,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_opt_String(ffmpegDir, serializer);
+          sse_encode_String(input, serializer);
+          sse_encode_opt_String(outputDir, serializer);
+          sse_encode_list_studio_segment(segments, serializer);
+          sse_encode_bool(precise, serializer);
+          sse_encode_u_64(fadeMs, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 50,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_list_String,
+          decodeErrorData: sse_decode_String,
+        ),
+        constMeta: kCrateApiStudioStudioCutConstMeta,
+        argValues: [ffmpegDir, input, outputDir, segments, precise, fadeMs],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiStudioStudioCutConstMeta => const TaskConstMeta(
+    debugName: "studio_cut",
+    argNames: [
+      "ffmpegDir",
+      "input",
+      "outputDir",
+      "segments",
+      "precise",
+      "fadeMs",
+    ],
+  );
+
+  @override
+  Future<String> crateApiStudioStudioExtractAudio({
+    String? ffmpegDir,
+    required String input,
+    String? outputDir,
+    required StudioAudioFormat format,
+    required int bitrateKbps,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_opt_String(ffmpegDir, serializer);
+          sse_encode_String(input, serializer);
+          sse_encode_opt_String(outputDir, serializer);
+          sse_encode_studio_audio_format(format, serializer);
+          sse_encode_u_32(bitrateKbps, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 51,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_String,
+          decodeErrorData: sse_decode_String,
+        ),
+        constMeta: kCrateApiStudioStudioExtractAudioConstMeta,
+        argValues: [ffmpegDir, input, outputDir, format, bitrateKbps],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiStudioStudioExtractAudioConstMeta =>
+      const TaskConstMeta(
+        debugName: "studio_extract_audio",
+        argNames: ["ffmpegDir", "input", "outputDir", "format", "bitrateKbps"],
+      );
+
+  @override
+  Future<StudioInfo> crateApiStudioStudioInspect({
+    String? ffmpegDir,
+    required String input,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_opt_String(ffmpegDir, serializer);
+          sse_encode_String(input, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 52,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_studio_info,
+          decodeErrorData: sse_decode_String,
+        ),
+        constMeta: kCrateApiStudioStudioInspectConstMeta,
+        argValues: [ffmpegDir, input],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiStudioStudioInspectConstMeta =>
+      const TaskConstMeta(
+        debugName: "studio_inspect",
+        argNames: ["ffmpegDir", "input"],
+      );
+
+  @override
+  Future<StudioStatus> crateApiStudioStudioStatus({String? ffmpegDir}) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_opt_String(ffmpegDir, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 53,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_studio_status,
+          decodeErrorData: sse_decode_String,
+        ),
+        constMeta: kCrateApiStudioStudioStatusConstMeta,
+        argValues: [ffmpegDir],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiStudioStudioStatusConstMeta =>
+      const TaskConstMeta(debugName: "studio_status", argNames: ["ffmpegDir"]);
+
+  @override
+  Future<String> crateApiStudioStudioThumbnail({
+    String? ffmpegDir,
+    required String input,
+    String? outputDir,
+    required BigInt atMs,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_opt_String(ffmpegDir, serializer);
+          sse_encode_String(input, serializer);
+          sse_encode_opt_String(outputDir, serializer);
+          sse_encode_u_64(atMs, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 54,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_String,
+          decodeErrorData: sse_decode_String,
+        ),
+        constMeta: kCrateApiStudioStudioThumbnailConstMeta,
+        argValues: [ffmpegDir, input, outputDir, atMs],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiStudioStudioThumbnailConstMeta =>
+      const TaskConstMeta(
+        debugName: "studio_thumbnail",
+        argNames: ["ffmpegDir", "input", "outputDir", "atMs"],
+      );
+
+  @override
+  Future<String> crateApiStudioStudioWriteMetadata({
+    String? ffmpegDir,
+    required String input,
+    String? outputDir,
+    String? title,
+    String? artist,
+    String? album,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_opt_String(ffmpegDir, serializer);
+          sse_encode_String(input, serializer);
+          sse_encode_opt_String(outputDir, serializer);
+          sse_encode_opt_String(title, serializer);
+          sse_encode_opt_String(artist, serializer);
+          sse_encode_opt_String(album, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 55,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_String,
+          decodeErrorData: sse_decode_String,
+        ),
+        constMeta: kCrateApiStudioStudioWriteMetadataConstMeta,
+        argValues: [ffmpegDir, input, outputDir, title, artist, album],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiStudioStudioWriteMetadataConstMeta =>
+      const TaskConstMeta(
+        debugName: "studio_write_metadata",
+        argNames: [
+          "ffmpegDir",
+          "input",
+          "outputDir",
+          "title",
+          "artist",
+          "album",
+        ],
+      );
+
+  @override
   Stream<List<DownloadView>> crateApiDownloaderWatchDownloads() {
     final sink = RustStreamSink<List<DownloadView>>();
     unawaited(
@@ -1705,7 +2096,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
             pdeCallFfi(
               generalizedFrbRustBinding,
               serializer,
-              funcId: 48,
+              funcId: 56,
               port: port_,
             );
           },
@@ -1811,6 +2202,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   LibraryQuery dco_decode_box_autoadd_library_query(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return dco_decode_library_query(raw);
+  }
+
+  @protected
+  int dco_decode_box_autoadd_u_32(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return raw as int;
   }
 
   @protected
@@ -2031,6 +2428,18 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  List<StudioSegment> dco_decode_list_studio_segment(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return (raw as List<dynamic>).map(dco_decode_studio_segment).toList();
+  }
+
+  @protected
+  List<StudioStream> dco_decode_list_studio_stream(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return (raw as List<dynamic>).map(dco_decode_studio_stream).toList();
+  }
+
+  @protected
   MediaItem dco_decode_media_item(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
@@ -2077,6 +2486,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   PlatformInt64? dco_decode_opt_box_autoadd_i_64(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return raw == null ? null : dco_decode_box_autoadd_i_64(raw);
+  }
+
+  @protected
+  int? dco_decode_opt_box_autoadd_u_32(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return raw == null ? null : dco_decode_box_autoadd_u_32(raw);
   }
 
   @protected
@@ -2161,6 +2576,68 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       missingLibraryFiles: dco_decode_u_32(arr[3]),
       orphanedPartFiles: dco_decode_list_String(arr[4]),
       orphanedBytes: dco_decode_u_64(arr[5]),
+    );
+  }
+
+  @protected
+  StudioAudioFormat dco_decode_studio_audio_format(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return StudioAudioFormat.values[raw as int];
+  }
+
+  @protected
+  StudioInfo dco_decode_studio_info(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 6)
+      throw Exception('unexpected arr length: expect 6 but see ${arr.length}');
+    return StudioInfo(
+      durationMs: dco_decode_opt_box_autoadd_u_64(arr[0]),
+      format: dco_decode_String(arr[1]),
+      bitRate: dco_decode_opt_box_autoadd_u_64(arr[2]),
+      hasAudio: dco_decode_bool(arr[3]),
+      hasVideo: dco_decode_bool(arr[4]),
+      streams: dco_decode_list_studio_stream(arr[5]),
+    );
+  }
+
+  @protected
+  StudioSegment dco_decode_studio_segment(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 2)
+      throw Exception('unexpected arr length: expect 2 but see ${arr.length}');
+    return StudioSegment(
+      startMs: dco_decode_u_64(arr[0]),
+      endMs: dco_decode_u_64(arr[1]),
+    );
+  }
+
+  @protected
+  StudioStatus dco_decode_studio_status(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 2)
+      throw Exception('unexpected arr length: expect 2 but see ${arr.length}');
+    return StudioStatus(
+      available: dco_decode_bool(arr[0]),
+      detail: dco_decode_String(arr[1]),
+    );
+  }
+
+  @protected
+  StudioStream dco_decode_studio_stream(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 6)
+      throw Exception('unexpected arr length: expect 6 but see ${arr.length}');
+    return StudioStream(
+      kind: dco_decode_String(arr[0]),
+      codec: dco_decode_String(arr[1]),
+      width: dco_decode_opt_box_autoadd_u_32(arr[2]),
+      height: dco_decode_opt_box_autoadd_u_32(arr[3]),
+      sampleRate: dco_decode_opt_box_autoadd_u_32(arr[4]),
+      channels: dco_decode_opt_box_autoadd_u_32(arr[5]),
     );
   }
 
@@ -2273,6 +2750,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     return (sse_decode_library_query(deserializer));
+  }
+
+  @protected
+  int sse_decode_box_autoadd_u_32(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return (sse_decode_u_32(deserializer));
   }
 
   @protected
@@ -2598,6 +3081,34 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  List<StudioSegment> sse_decode_list_studio_segment(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    var len_ = sse_decode_i_32(deserializer);
+    var ans_ = <StudioSegment>[];
+    for (var idx_ = 0; idx_ < len_; ++idx_) {
+      ans_.add(sse_decode_studio_segment(deserializer));
+    }
+    return ans_;
+  }
+
+  @protected
+  List<StudioStream> sse_decode_list_studio_stream(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    var len_ = sse_decode_i_32(deserializer);
+    var ans_ = <StudioStream>[];
+    for (var idx_ = 0; idx_ < len_; ++idx_) {
+      ans_.add(sse_decode_studio_stream(deserializer));
+    }
+    return ans_;
+  }
+
+  @protected
   MediaItem sse_decode_media_item(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     var var_id = sse_decode_i_64(deserializer);
@@ -2669,6 +3180,17 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
 
     if (sse_decode_bool(deserializer)) {
       return (sse_decode_box_autoadd_i_64(deserializer));
+    } else {
+      return null;
+    }
+  }
+
+  @protected
+  int? sse_decode_opt_box_autoadd_u_32(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    if (sse_decode_bool(deserializer)) {
+      return (sse_decode_box_autoadd_u_32(deserializer));
     } else {
       return null;
     }
@@ -2762,6 +3284,69 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       missingLibraryFiles: var_missingLibraryFiles,
       orphanedPartFiles: var_orphanedPartFiles,
       orphanedBytes: var_orphanedBytes,
+    );
+  }
+
+  @protected
+  StudioAudioFormat sse_decode_studio_audio_format(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var inner = sse_decode_i_32(deserializer);
+    return StudioAudioFormat.values[inner];
+  }
+
+  @protected
+  StudioInfo sse_decode_studio_info(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_durationMs = sse_decode_opt_box_autoadd_u_64(deserializer);
+    var var_format = sse_decode_String(deserializer);
+    var var_bitRate = sse_decode_opt_box_autoadd_u_64(deserializer);
+    var var_hasAudio = sse_decode_bool(deserializer);
+    var var_hasVideo = sse_decode_bool(deserializer);
+    var var_streams = sse_decode_list_studio_stream(deserializer);
+    return StudioInfo(
+      durationMs: var_durationMs,
+      format: var_format,
+      bitRate: var_bitRate,
+      hasAudio: var_hasAudio,
+      hasVideo: var_hasVideo,
+      streams: var_streams,
+    );
+  }
+
+  @protected
+  StudioSegment sse_decode_studio_segment(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_startMs = sse_decode_u_64(deserializer);
+    var var_endMs = sse_decode_u_64(deserializer);
+    return StudioSegment(startMs: var_startMs, endMs: var_endMs);
+  }
+
+  @protected
+  StudioStatus sse_decode_studio_status(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_available = sse_decode_bool(deserializer);
+    var var_detail = sse_decode_String(deserializer);
+    return StudioStatus(available: var_available, detail: var_detail);
+  }
+
+  @protected
+  StudioStream sse_decode_studio_stream(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_kind = sse_decode_String(deserializer);
+    var var_codec = sse_decode_String(deserializer);
+    var var_width = sse_decode_opt_box_autoadd_u_32(deserializer);
+    var var_height = sse_decode_opt_box_autoadd_u_32(deserializer);
+    var var_sampleRate = sse_decode_opt_box_autoadd_u_32(deserializer);
+    var var_channels = sse_decode_opt_box_autoadd_u_32(deserializer);
+    return StudioStream(
+      kind: var_kind,
+      codec: var_codec,
+      width: var_width,
+      height: var_height,
+      sampleRate: var_sampleRate,
+      channels: var_channels,
     );
   }
 
@@ -2881,6 +3466,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_library_query(self, serializer);
+  }
+
+  @protected
+  void sse_encode_box_autoadd_u_32(int self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_u_32(self, serializer);
   }
 
   @protected
@@ -3135,6 +3726,30 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  void sse_encode_list_studio_segment(
+    List<StudioSegment> self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.length, serializer);
+    for (final item in self) {
+      sse_encode_studio_segment(item, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_list_studio_stream(
+    List<StudioStream> self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.length, serializer);
+    for (final item in self) {
+      sse_encode_studio_stream(item, serializer);
+    }
+  }
+
+  @protected
   void sse_encode_media_item(MediaItem self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_i_64(self.id, serializer);
@@ -3190,6 +3805,16 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_bool(self != null, serializer);
     if (self != null) {
       sse_encode_box_autoadd_i_64(self, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_opt_box_autoadd_u_32(int? self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    sse_encode_bool(self != null, serializer);
+    if (self != null) {
+      sse_encode_box_autoadd_u_32(self, serializer);
     }
   }
 
@@ -3265,6 +3890,51 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_u_32(self.missingLibraryFiles, serializer);
     sse_encode_list_String(self.orphanedPartFiles, serializer);
     sse_encode_u_64(self.orphanedBytes, serializer);
+  }
+
+  @protected
+  void sse_encode_studio_audio_format(
+    StudioAudioFormat self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.index, serializer);
+  }
+
+  @protected
+  void sse_encode_studio_info(StudioInfo self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_opt_box_autoadd_u_64(self.durationMs, serializer);
+    sse_encode_String(self.format, serializer);
+    sse_encode_opt_box_autoadd_u_64(self.bitRate, serializer);
+    sse_encode_bool(self.hasAudio, serializer);
+    sse_encode_bool(self.hasVideo, serializer);
+    sse_encode_list_studio_stream(self.streams, serializer);
+  }
+
+  @protected
+  void sse_encode_studio_segment(StudioSegment self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_u_64(self.startMs, serializer);
+    sse_encode_u_64(self.endMs, serializer);
+  }
+
+  @protected
+  void sse_encode_studio_status(StudioStatus self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_bool(self.available, serializer);
+    sse_encode_String(self.detail, serializer);
+  }
+
+  @protected
+  void sse_encode_studio_stream(StudioStream self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_String(self.kind, serializer);
+    sse_encode_String(self.codec, serializer);
+    sse_encode_opt_box_autoadd_u_32(self.width, serializer);
+    sse_encode_opt_box_autoadd_u_32(self.height, serializer);
+    sse_encode_opt_box_autoadd_u_32(self.sampleRate, serializer);
+    sse_encode_opt_box_autoadd_u_32(self.channels, serializer);
   }
 
   @protected

@@ -14,6 +14,14 @@ import 'package:pmh_app/features/player/player_controller.dart';
 import 'package:pmh_app/features/downloader/resolver_backend.dart';
 import 'package:pmh_app/features/library/library_service.dart';
 import 'support/fakes.dart';
+import 'package:pmh_app/features/studio/studio_backend.dart';
+
+class FakeStudio implements StudioBackend {
+  @override
+  Future<StudioStatus> status(String? ffmpegDir) async => StudioStatus(available: false, detail: 'FFmpeg was not found.');
+  @override
+  noSuchMethod(Invocation i) => throw UnimplementedError('${i.memberName}');
+}
 
 DownloadView view(String id, DownloadState state,
         {int total = 1000, int done = 0, String? error, String? kind}) =>
@@ -142,6 +150,7 @@ Future<(AppServices, FakeBackend)> setup(WidgetTester t) async {
     browserStore: FakeBrowserStore(),
     library: LibraryService(libBackend),
     player: PlayerController(fakeEngine, LibraryService(libBackend)),
+    studio: FakeStudio(),
   );
   await t.binding.setSurfaceSize(const Size(1000, 800));
   addTearDown(() => t.binding.setSurfaceSize(null));
