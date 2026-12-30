@@ -6,6 +6,7 @@
 // Static analysis wrongly picks the IO variant, thus ignore this
 // ignore_for_file: argument_type_not_assignable
 
+import 'api/browser.dart';
 import 'api/downloader.dart';
 import 'api/resolver.dart';
 
@@ -39,6 +40,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   AddResult dco_decode_add_result(dynamic raw);
+
+  @protected
+  BookmarkItem dco_decode_bookmark_item(dynamic raw);
 
   @protected
   bool dco_decode_bool(dynamic raw);
@@ -77,6 +81,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   FormatView dco_decode_format_view(dynamic raw);
 
   @protected
+  HistoryItem dco_decode_history_item(dynamic raw);
+
+  @protected
   int dco_decode_i_32(dynamic raw);
 
   @protected
@@ -86,10 +93,16 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<AdapterView> dco_decode_list_adapter_view(dynamic raw);
 
   @protected
+  List<BookmarkItem> dco_decode_list_bookmark_item(dynamic raw);
+
+  @protected
   List<DownloadView> dco_decode_list_download_view(dynamic raw);
 
   @protected
   List<FormatView> dco_decode_list_format_view(dynamic raw);
+
+  @protected
+  List<HistoryItem> dco_decode_list_history_item(dynamic raw);
 
   @protected
   Uint8List dco_decode_list_prim_u_8_strict(dynamic raw);
@@ -144,6 +157,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   AddResult sse_decode_add_result(SseDeserializer deserializer);
 
   @protected
+  BookmarkItem sse_decode_bookmark_item(SseDeserializer deserializer);
+
+  @protected
   bool sse_decode_bool(SseDeserializer deserializer);
 
   @protected
@@ -182,6 +198,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   FormatView sse_decode_format_view(SseDeserializer deserializer);
 
   @protected
+  HistoryItem sse_decode_history_item(SseDeserializer deserializer);
+
+  @protected
   int sse_decode_i_32(SseDeserializer deserializer);
 
   @protected
@@ -191,12 +210,20 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<AdapterView> sse_decode_list_adapter_view(SseDeserializer deserializer);
 
   @protected
+  List<BookmarkItem> sse_decode_list_bookmark_item(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   List<DownloadView> sse_decode_list_download_view(
     SseDeserializer deserializer,
   );
 
   @protected
   List<FormatView> sse_decode_list_format_view(SseDeserializer deserializer);
+
+  @protected
+  List<HistoryItem> sse_decode_list_history_item(SseDeserializer deserializer);
 
   @protected
   Uint8List sse_decode_list_prim_u_8_strict(SseDeserializer deserializer);
@@ -256,6 +283,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_add_result(AddResult self, SseSerializer serializer);
 
   @protected
+  void sse_encode_bookmark_item(BookmarkItem self, SseSerializer serializer);
+
+  @protected
   void sse_encode_bool(bool self, SseSerializer serializer);
 
   @protected
@@ -301,6 +331,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_format_view(FormatView self, SseSerializer serializer);
 
   @protected
+  void sse_encode_history_item(HistoryItem self, SseSerializer serializer);
+
+  @protected
   void sse_encode_i_32(int self, SseSerializer serializer);
 
   @protected
@@ -313,6 +346,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_list_bookmark_item(
+    List<BookmarkItem> self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_list_download_view(
     List<DownloadView> self,
     SseSerializer serializer,
@@ -321,6 +360,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_list_format_view(
     List<FormatView> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_history_item(
+    List<HistoryItem> self,
     SseSerializer serializer,
   );
 

@@ -7,6 +7,7 @@ import 'package:pmh_app/app/services.dart';
 import 'package:pmh_app/core/platform_actions.dart';
 import 'package:pmh_app/core/settings_store.dart';
 import 'package:pmh_app/core/url_intake.dart';
+import 'package:pmh_app/features/browser/browser_store.dart';
 import 'package:pmh_app/features/downloader/download_backend.dart';
 import 'package:pmh_app/features/downloader/downloads_controller.dart';
 import 'package:pmh_app/features/downloader/resolver_backend.dart';
@@ -86,6 +87,29 @@ CandidateView direct(String url) => CandidateView(
       fileName: 'a.mp3',
     );
 
+class FakeBrowserStore implements BrowserStore {
+  final marks = <String, String>{};
+  final visits = <String>[];
+  @override
+  Future<void> recordVisit(String url, String title) async => visits.add(url);
+  @override
+  Future<List<HistoryItem>> history({int limit = 200}) async => [];
+  @override
+  Future<void> deleteHistoryItem(int id) async {}
+  @override
+  Future<void> clearHistory() async {}
+  @override
+  Future<void> addBookmark(String url, String title) async => marks[url] = title;
+  @override
+  Future<void> removeBookmark(String url) async => marks.remove(url);
+  @override
+  Future<bool> isBookmarked(String url) async => marks.containsKey(url);
+  @override
+  Future<List<BookmarkItem>> bookmarks() async => [
+        for (final e in marks.entries) BookmarkItem(id: 1, url: e.key, title: e.value, createdAtMs: 1),
+      ];
+}
+
 class FakeActions extends PlatformActions {
   final opened = <String>[];
   @override
@@ -110,6 +134,7 @@ Future<(AppServices, FakeBackend)> setup(WidgetTester t) async {
     intake: UrlIntake(),
     actions: FakeActions(),
     resolver: resolver,
+    browserStore: FakeBrowserStore(),
   );
   await t.binding.setSurfaceSize(const Size(1000, 800));
   addTearDown(() => t.binding.setSurfaceSize(null));

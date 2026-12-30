@@ -51,6 +51,23 @@ const MIGRATIONS: &[&str] = &[
         value TEXT NOT NULL
     );
     "#,
+    // v2: embedded browser
+    r#"
+    CREATE TABLE browser_history (
+        id         INTEGER PRIMARY KEY AUTOINCREMENT,
+        url        TEXT NOT NULL,
+        title      TEXT NOT NULL DEFAULT '',
+        visited_at INTEGER NOT NULL
+    );
+    CREATE INDEX idx_history_visited ON browser_history(visited_at DESC);
+
+    CREATE TABLE browser_bookmarks (
+        id         INTEGER PRIMARY KEY AUTOINCREMENT,
+        url        TEXT NOT NULL UNIQUE,
+        title      TEXT NOT NULL DEFAULT '',
+        created_at INTEGER NOT NULL
+    );
+    "#,
 ];
 
 pub fn latest_version() -> i64 {
@@ -76,4 +93,9 @@ pub fn migrate(conn: &mut Connection) -> rusqlite::Result<()> {
         tx.commit()?;
     }
     Ok(())
+}
+
+#[cfg(test)]
+pub(crate) fn schema_for_test(version: usize) -> String {
+    MIGRATIONS[..version].join("\n")
 }

@@ -410,6 +410,95 @@ impl Database {
     }
 }
 
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct HistoryEntry {
+    pub id: i64,
+    pub url: String,
+    pub title: String,
+    pub visited_at: i64,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Bookmark {
+    pub id: i64,
+    pub url: String,
+    pub title: String,
+    pub created_at: i64,
+}
+
+impl Database {
+    /// Record a page visit. A repeat visit to the same URL within one minute updates the
+    /// existing entry (title may arrive after the first load event) instead of adding a row.
+    pub fn add_history(&self, url: &str, title: &str) -> Result<()> {
+        let conn = self.lock();
+        let now = now_ms();
+        let updated = conn.execute(
+            "UPDATE browser_history SET title=CASE WHEN ?2<>'' THEN ?2 ELSE title END, visited_at=?3 \
+             WHERE id=(SELECT id FROM browser_history WHERE url=?1 AND visited_at>?4 ORDER BY id DESC LIMIT 1)",
+            params![url, title, now, now - 60_000],
+        )?;
+        if updated == 0 {
+            conn.execute(
+                "INSERT INTO browser_history (url,title,visited_at) VALUES (?1,?2,?3)",
+                params![url, title, now],
+            )?;
+        }
+        Ok(())
+    }
+
+    pub fn list_history(&self, limit: u32) -> Result<Vec<HistoryEntry>> {
+        let conn = self.lock();
+        let mut stmt = conn.prepare(
+            "SELECT id,url,title,visited_at FROM browser_history ORDER BY visited_at DESC, id DESC LIMIT ?1",
+        )?;
+        let rows = stmt.query_map([limit], |r| {
+            Ok(HistoryEntry { id: r.get(0)?, url: r.get(1)?, title: r.get(2)?, visited_at: r.get(3)? })
+        })?;
+        Ok(rows.collect::<rusqlite::Result<Vec<_>>>()?)
+    }
+
+    pub fn clear_history(&self) -> Result<()> {
+        self.lock().execute("DELETE FROM browser_history", [])?;
+        Ok(())
+    }
+
+    pub fn delete_history_entry(&self, id: i64) -> Result<()> {
+        self.lock().execute("DELETE FROM browser_history WHERE id=?1", [id])?;
+        Ok(())
+    }
+
+    pub fn add_bookmark(&self, url: &str, title: &str) -> Result<()> {
+        self.lock().execute(
+            "INSERT INTO browser_bookmarks (url,title,created_at) VALUES (?1,?2,?3) \
+             ON CONFLICT(url) DO UPDATE SET title=excluded.title",
+            params![url, title, now_ms()],
+        )?;
+        Ok(())
+    }
+
+    pub fn remove_bookmark(&self, url: &str) -> Result<()> {
+        self.lock().execute("DELETE FROM browser_bookmarks WHERE url=?1", [url])?;
+        Ok(())
+    }
+
+    pub fn is_bookmarked(&self, url: &str) -> Result<bool> {
+        Ok(self.lock().query_row(
+            "SELECT EXISTS(SELECT 1 FROM browser_bookmarks WHERE url=?1)",
+            [url],
+            |r| r.get::<_, i64>(0),
+        )? != 0)
+    }
+
+    pub fn list_bookmarks(&self) -> Result<Vec<Bookmark>> {
+        let conn = self.lock();
+        let mut stmt = conn
+            .prepare("SELECT id,url,title,created_at FROM browser_bookmarks ORDER BY created_at DESC, id DESC")?;
+        let rows = stmt.query_map([], |r| {
+            Ok(Bookmark { id: r.get(0)?, url: r.get(1)?, title: r.get(2)?, created_at: r.get(3)? })
+        })?;
+        Ok(rows.collect::<rusqlite::Result<Vec<_>>>()?)
+    }
+}
 pub fn new_job(id: String, url: String, file_name: String, dest_dir: String) -> DownloadJob {
     let now = now_ms();
     DownloadJob {
@@ -532,5 +621,50 @@ mod tests {
         assert!(db.find_live_job_by_url("https://x.test/a.bin").unwrap().is_some());
         db.transition("1", JobState::Cancelled, None).unwrap();
         assert!(db.find_live_job_by_url("https://x.test/a.bin").unwrap().is_none());
+    }
+
+    #[test]
+    fn history_dedupes_rapid_revisits_and_orders_newest_first() {
+        let db = Database::open_in_memory().unwrap();
+        db.add_history("https://a.test/", "").unwrap();
+        db.add_history("https://a.test/", "A title").unwrap();
+        db.add_history("https://b.test/", "B").unwrap();
+        let h = db.list_history(10).unwrap();
+        assert_eq!(h.len(), 2);
+        assert_eq!(h[0].url, "https://b.test/");
+        assert_eq!(h[1].title, "A title");
+        db.delete_history_entry(h[0].id).unwrap();
+        assert_eq!(db.list_history(10).unwrap().len(), 1);
+        db.clear_history().unwrap();
+        assert!(db.list_history(10).unwrap().is_empty());
+    }
+
+    #[test]
+    fn bookmarks_are_unique_per_url() {
+        let db = Database::open_in_memory().unwrap();
+        db.add_bookmark("https://a.test/", "Old").unwrap();
+        db.add_bookmark("https://a.test/", "New").unwrap();
+        let b = db.list_bookmarks().unwrap();
+        assert_eq!(b.len(), 1);
+        assert_eq!(b[0].title, "New");
+        assert!(db.is_bookmarked("https://a.test/").unwrap());
+        db.remove_bookmark("https://a.test/").unwrap();
+        assert!(!db.is_bookmarked("https://a.test/").unwrap());
+    }
+
+    #[test]
+    fn upgrade_from_v1_keeps_existing_data() {
+        let dir = tempfile::tempdir().unwrap();
+        let p = dir.path().join("old.db");
+        {
+            // Build a v1 database by hand.
+            let conn = rusqlite::Connection::open(&p).unwrap();
+            conn.execute_batch(&format!("{}\nPRAGMA user_version=1;", crate::migrations::schema_for_test(1))).unwrap();
+            conn.execute("INSERT INTO app_settings(key,value) VALUES('k','v')", []).unwrap();
+        }
+        let db = Database::open(&p).unwrap();
+        assert_eq!(db.schema_version().unwrap(), latest_version());
+        assert_eq!(db.get_setting("k").unwrap().as_deref(), Some("v"));
+        assert!(db.list_bookmarks().unwrap().is_empty());
     }
 }

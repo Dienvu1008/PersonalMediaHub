@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../core/url_intake.dart';
+import '../features/browser/browser_page.dart';
 import '../features/downloader/add_download_dialog.dart';
 import '../features/downloader/downloads_page.dart';
 import '../features/home/home_page.dart';
@@ -56,6 +57,7 @@ class _AppShellState extends State<AppShell> {
 
   static const _destinations = [
     (Icons.home_outlined, Icons.home, 'Home'),
+    (Icons.public_outlined, Icons.public, 'Browser'),
     (Icons.download_outlined, Icons.download, 'Downloads'),
     (Icons.settings_outlined, Icons.settings, 'Settings'),
   ];
@@ -76,7 +78,6 @@ class _AppShellState extends State<AppShell> {
 
   void _onIntake(IntakeEvent e) {
     if (!mounted) return;
-    setState(() => _index = 1);
     showAddDownloadDialog(context, initialUrl: e.url);
   }
 
@@ -86,21 +87,37 @@ class _AppShellState extends State<AppShell> {
     super.dispose();
   }
 
-  Widget _page() {
-    switch (_index) {
+  final _visited = <int>{0};
+
+  Widget _page(int i) {
+    switch (i) {
       case 0:
-        return HomePage(onOpenDownloads: () => setState(() => _index = 1));
+        return HomePage(onOpenDownloads: () => _select(2));
       case 1:
+        return const BrowserPage();
+      case 2:
         return const DownloadsPage();
       default:
         return const SettingsPage();
     }
   }
 
+  void _select(int i) => setState(() {
+        _index = i;
+        _visited.add(i);
+      });
+
+  /// Pages are created on first visit and then kept alive (the browser keeps its tabs).
+  Widget _body() => IndexedStack(
+        index: _index,
+        children: [
+          for (var i = 0; i < _destinations.length; i++) _visited.contains(i) ? _page(i) : const SizedBox.shrink(),
+        ],
+      );
   @override
   Widget build(BuildContext context) {
     final wide = MediaQuery.sizeOf(context).width >= 720;
-    final body = _page();
+    final body = _body();
     if (wide) {
       return Scaffold(
         body: Row(
@@ -108,7 +125,7 @@ class _AppShellState extends State<AppShell> {
             NavigationRail(
               selectedIndex: _index,
               labelType: NavigationRailLabelType.all,
-              onDestinationSelected: (i) => setState(() => _index = i),
+              onDestinationSelected: _select,
               destinations: [
                 for (final d in _destinations)
                   NavigationRailDestination(
@@ -128,7 +145,7 @@ class _AppShellState extends State<AppShell> {
       body: body,
       bottomNavigationBar: NavigationBar(
         selectedIndex: _index,
-        onDestinationSelected: (i) => setState(() => _index = i),
+        onDestinationSelected: _select,
         destinations: [
           for (final d in _destinations)
             NavigationDestination(icon: Icon(d.$1), selectedIcon: Icon(d.$2), label: d.$3),

@@ -3,6 +3,7 @@
 import 'dart:io';
 import 'dart:typed_data';
 
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:path/path.dart' as p;
@@ -12,6 +13,7 @@ import 'package:pmh_app/core/platform_actions.dart';
 import 'package:pmh_app/core/settings_store.dart';
 import 'package:pmh_app/core/url_intake.dart';
 import 'package:pmh_app/features/downloader/download_backend.dart';
+import 'package:pmh_app/features/browser/browser_store.dart';
 import 'package:pmh_app/features/downloader/downloads_controller.dart';
 import 'package:pmh_app/features/downloader/resolver_backend.dart';
 import 'package:pmh_app/src/rust/api/downloader.dart' as rust;
@@ -25,6 +27,15 @@ Future<HttpServer> _startServer() async {
   final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
   final data = _content();
   server.listen((req) async {
+    if (req.uri.path == '/page') {
+      req.response.headers.contentType = ContentType.html;
+      req.response.write('''<html><head><title>Test page</title></head><body>
+          <audio src="/media.bin" preload="none"></audio>
+          <a href="/song.mp3">A song</a><a href="/about.html">About</a>
+          </body></html>''');
+      await req.response.close();
+      return;
+    }
     if (req.uri.path != '/media.bin') {
       req.response.statusCode = 404;
       await req.response.close();
@@ -162,6 +173,7 @@ void main() {
       intake: UrlIntake(),
       actions: DesktopPlatformActions(),
       resolver: RustResolverBackend(),
+      browserStore: RustBrowserStore(),
     );
     await t.pumpWidget(PmhApp(services: services));
     await t.pumpAndSettle();
@@ -173,5 +185,47 @@ void main() {
     expect(find.byTooltip('Open file'), findsWidgets);
     await rust.setSetting(key: 'probe', value: 'ok');
     expect(await rust.getSetting(key: 'probe'), 'ok');
+  });
+
+  testWidgets('embedded browser loads a page in WebView2 and finds media links', (t) async {
+    final settings = AppSettings(RustSettingsBackend(), defaultDownloadDir: dl());
+    await settings.load();
+    final intake = UrlIntake();
+    final seen = <String>[];
+    intake.events.listen((e) => seen.add(e.url));
+    services = AppServices(
+      downloads: DownloadsController(RustDownloadBackend())..start(),
+      settings: settings,
+      intake: intake,
+      actions: DesktopPlatformActions(),
+      resolver: RustResolverBackend(),
+      browserStore: RustBrowserStore(),
+    );
+    await t.pumpWidget(PmhApp(services: services));
+    await t.pumpAndSettle();
+    await t.tap(find.text('Browser').first);
+    await t.pumpAndSettle();
+    await t.enterText(find.byType(TextField).first, 'http://127.0.0.1:${server.port}/page');
+    await t.testTextInput.receiveAction(TextInputAction.go);
+    await t.pump();
+
+    // Wait for WebView2 to load the page and the media scan to report two links.
+    var found = false;
+    for (var i = 0; i < 150 && !found; i++) {
+      await t.pump(const Duration(milliseconds: 200));
+      found = find.text('2').evaluate().isNotEmpty;
+    }
+    expect(found, isTrue, reason: 'media badge should show 2 links (audio element + song link)');
+
+    // History was recorded through Rust/SQLite.
+    final history = await RustBrowserStore().history();
+    expect(history.any((h) => h.url.contains('/page')), isTrue);
+
+    // Sending a found link to the downloader goes through the common intake.
+    await t.tap(find.byTooltip('Media found on this page'));
+    await t.pumpAndSettle();
+    await t.tap(find.byTooltip('Check and download').first);
+    await t.pumpAndSettle();
+    expect(seen, isNotEmpty);
   });
 }

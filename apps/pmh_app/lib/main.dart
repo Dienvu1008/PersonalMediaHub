@@ -13,6 +13,7 @@ import 'platform/windows_host.dart';
 import 'core/settings_store.dart';
 import 'core/url_intake.dart';
 import 'features/downloader/download_backend.dart';
+import 'features/browser/browser_store.dart';
 import 'features/downloader/downloads_controller.dart';
 import 'features/downloader/resolver_backend.dart';
 import 'src/rust/api/downloader.dart' as rust;
@@ -81,6 +82,7 @@ Future<void> main(List<String> args) async {
     intake: intake,
     actions: actions,
     resolver: RustResolverBackend(),
+    browserStore: RustBrowserStore(),
     applyEngineSettings: apply,
   );
 

@@ -39,7 +39,7 @@ flutter_rust_bridge::frb_generated_boilerplate!(
     default_rust_auto_opaque = RustAutoOpaqueMoi,
 );
 pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_VERSION: &str = "2.13.0";
-pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = 544335031;
+pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = 1615224102;
 
 // Section: executor
 
@@ -47,6 +47,44 @@ flutter_rust_bridge::frb_generated_default_handler!();
 
 // Section: wire_funcs
 
+fn wire__crate__api__browser__add_bookmark_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_async::<flutter_rust_bridge::for_generated::SseCodec, _, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "add_bookmark",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_url = <String>::sse_decode(&mut deserializer);
+            let api_title = <String>::sse_decode(&mut deserializer);
+            deserializer.end();
+            move |context| async move {
+                transform_result_sse::<_, String>(
+                    (move || async move {
+                        let output_ok =
+                            crate::api::browser::add_bookmark(api_url, api_title).await?;
+                        std::result::Result::Ok(output_ok)
+                    })()
+                    .await,
+                )
+            }
+        },
+    )
+}
 fn wire__crate__api__downloader__add_download_impl(
     port_: flutter_rust_bridge::for_generated::MessagePort,
     ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
@@ -122,6 +160,77 @@ fn wire__crate__api__downloader__cancel_download_impl(
                 transform_result_sse::<_, String>(
                     (move || async move {
                         let output_ok = crate::api::downloader::cancel_download(api_id).await?;
+                        std::result::Result::Ok(output_ok)
+                    })()
+                    .await,
+                )
+            }
+        },
+    )
+}
+fn wire__crate__api__browser__clear_history_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_async::<flutter_rust_bridge::for_generated::SseCodec, _, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "clear_history",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            deserializer.end();
+            move |context| async move {
+                transform_result_sse::<_, String>(
+                    (move || async move {
+                        let output_ok = crate::api::browser::clear_history().await?;
+                        std::result::Result::Ok(output_ok)
+                    })()
+                    .await,
+                )
+            }
+        },
+    )
+}
+fn wire__crate__api__browser__delete_history_item_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_async::<flutter_rust_bridge::for_generated::SseCodec, _, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "delete_history_item",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_id = <i64>::sse_decode(&mut deserializer);
+            deserializer.end();
+            move |context| async move {
+                transform_result_sse::<_, String>(
+                    (move || async move {
+                        let output_ok = crate::api::browser::delete_history_item(api_id).await?;
                         std::result::Result::Ok(output_ok)
                     })()
                     .await,
@@ -272,6 +381,42 @@ fn wire__crate__api__resolver__inspect_url_impl(
         },
     )
 }
+fn wire__crate__api__browser__is_bookmarked_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_async::<flutter_rust_bridge::for_generated::SseCodec, _, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "is_bookmarked",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_url = <String>::sse_decode(&mut deserializer);
+            deserializer.end();
+            move |context| async move {
+                transform_result_sse::<_, String>(
+                    (move || async move {
+                        let output_ok = crate::api::browser::is_bookmarked(api_url).await?;
+                        std::result::Result::Ok(output_ok)
+                    })()
+                    .await,
+                )
+            }
+        },
+    )
+}
 fn wire__crate__api__resolver__list_adapters_impl(
     port_: flutter_rust_bridge::for_generated::MessagePort,
     ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
@@ -307,6 +452,41 @@ fn wire__crate__api__resolver__list_adapters_impl(
         },
     )
 }
+fn wire__crate__api__browser__list_bookmarks_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_async::<flutter_rust_bridge::for_generated::SseCodec, _, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "list_bookmarks",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            deserializer.end();
+            move |context| async move {
+                transform_result_sse::<_, String>(
+                    (move || async move {
+                        let output_ok = crate::api::browser::list_bookmarks().await?;
+                        std::result::Result::Ok(output_ok)
+                    })()
+                    .await,
+                )
+            }
+        },
+    )
+}
 fn wire__crate__api__downloader__list_downloads_impl(
     port_: flutter_rust_bridge::for_generated::MessagePort,
     ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
@@ -334,6 +514,42 @@ fn wire__crate__api__downloader__list_downloads_impl(
                 transform_result_sse::<_, String>(
                     (move || async move {
                         let output_ok = crate::api::downloader::list_downloads().await?;
+                        std::result::Result::Ok(output_ok)
+                    })()
+                    .await,
+                )
+            }
+        },
+    )
+}
+fn wire__crate__api__browser__list_history_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_async::<flutter_rust_bridge::for_generated::SseCodec, _, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "list_history",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_limit = <u32>::sse_decode(&mut deserializer);
+            deserializer.end();
+            move |context| async move {
+                transform_result_sse::<_, String>(
+                    (move || async move {
+                        let output_ok = crate::api::browser::list_history(api_limit).await?;
                         std::result::Result::Ok(output_ok)
                     })()
                     .await,
@@ -378,6 +594,44 @@ fn wire__crate__api__downloader__pause_download_impl(
         },
     )
 }
+fn wire__crate__api__browser__record_visit_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_async::<flutter_rust_bridge::for_generated::SseCodec, _, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "record_visit",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_url = <String>::sse_decode(&mut deserializer);
+            let api_title = <String>::sse_decode(&mut deserializer);
+            deserializer.end();
+            move |context| async move {
+                transform_result_sse::<_, String>(
+                    (move || async move {
+                        let output_ok =
+                            crate::api::browser::record_visit(api_url, api_title).await?;
+                        std::result::Result::Ok(output_ok)
+                    })()
+                    .await,
+                )
+            }
+        },
+    )
+}
 fn wire__crate__api__downloader__recovery_info_default_impl(
     port_: flutter_rust_bridge::for_generated::MessagePort,
     ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
@@ -406,6 +660,42 @@ fn wire__crate__api__downloader__recovery_info_default_impl(
                     let output_ok = Ok::<_, ()>(crate::api::downloader::RecoveryInfo::default())?;
                     std::result::Result::Ok(output_ok)
                 })())
+            }
+        },
+    )
+}
+fn wire__crate__api__browser__remove_bookmark_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_async::<flutter_rust_bridge::for_generated::SseCodec, _, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "remove_bookmark",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_url = <String>::sse_decode(&mut deserializer);
+            deserializer.end();
+            move |context| async move {
+                transform_result_sse::<_, String>(
+                    (move || async move {
+                        let output_ok = crate::api::browser::remove_bookmark(api_url).await?;
+                        std::result::Result::Ok(output_ok)
+                    })()
+                    .await,
+                )
             }
         },
     )
@@ -842,6 +1132,22 @@ impl SseDecode for crate::api::downloader::AddResult {
     }
 }
 
+impl SseDecode for crate::api::browser::BookmarkItem {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_id = <i64>::sse_decode(deserializer);
+        let mut var_url = <String>::sse_decode(deserializer);
+        let mut var_title = <String>::sse_decode(deserializer);
+        let mut var_createdAtMs = <i64>::sse_decode(deserializer);
+        return crate::api::browser::BookmarkItem {
+            id: var_id,
+            url: var_url,
+            title: var_title,
+            created_at_ms: var_createdAtMs,
+        };
+    }
+}
+
 impl SseDecode for bool {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -1001,6 +1307,22 @@ impl SseDecode for crate::api::resolver::FormatView {
     }
 }
 
+impl SseDecode for crate::api::browser::HistoryItem {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_id = <i64>::sse_decode(deserializer);
+        let mut var_url = <String>::sse_decode(deserializer);
+        let mut var_title = <String>::sse_decode(deserializer);
+        let mut var_visitedAtMs = <i64>::sse_decode(deserializer);
+        return crate::api::browser::HistoryItem {
+            id: var_id,
+            url: var_url,
+            title: var_title,
+            visited_at_ms: var_visitedAtMs,
+        };
+    }
+}
+
 impl SseDecode for i32 {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -1029,6 +1351,20 @@ impl SseDecode for Vec<crate::api::resolver::AdapterView> {
     }
 }
 
+impl SseDecode for Vec<crate::api::browser::BookmarkItem> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut len_ = <i32>::sse_decode(deserializer);
+        let mut ans_ = Vec::with_capacity(len_ as usize);
+        for idx_ in 0..len_ {
+            ans_.push(<crate::api::browser::BookmarkItem>::sse_decode(
+                deserializer,
+            ));
+        }
+        return ans_;
+    }
+}
+
 impl SseDecode for Vec<crate::api::downloader::DownloadView> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -1050,6 +1386,18 @@ impl SseDecode for Vec<crate::api::resolver::FormatView> {
         let mut ans_ = Vec::with_capacity(len_ as usize);
         for idx_ in 0..len_ {
             ans_.push(<crate::api::resolver::FormatView>::sse_decode(deserializer));
+        }
+        return ans_;
+    }
+}
+
+impl SseDecode for Vec<crate::api::browser::HistoryItem> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut len_ = <i32>::sse_decode(deserializer);
+        let mut ans_ = Vec::with_capacity(len_ as usize);
+        for idx_ in 0..len_ {
+            ans_.push(<crate::api::browser::HistoryItem>::sse_decode(deserializer));
         }
         return ans_;
     }
@@ -1190,48 +1538,56 @@ fn pde_ffi_dispatcher_primary_impl(
 ) {
     // Codec=Pde (Serialization + dispatch), see doc to use other codecs
     match func_id {
-        1 => wire__crate__api__downloader__add_download_impl(port, ptr, rust_vec_len, data_len),
-        2 => wire__crate__api__downloader__cancel_download_impl(port, ptr, rust_vec_len, data_len),
-        3 => wire__crate__api__downloader__get_setting_impl(port, ptr, rust_vec_len, data_len),
-        4 => wire__crate__api__downloader__init_app_impl(port, ptr, rust_vec_len, data_len),
-        5 => wire__crate__api__downloader__init_engine_impl(port, ptr, rust_vec_len, data_len),
-        6 => wire__crate__api__resolver__inspect_url_impl(port, ptr, rust_vec_len, data_len),
-        7 => wire__crate__api__resolver__list_adapters_impl(port, ptr, rust_vec_len, data_len),
-        8 => wire__crate__api__downloader__list_downloads_impl(port, ptr, rust_vec_len, data_len),
-        9 => wire__crate__api__downloader__pause_download_impl(port, ptr, rust_vec_len, data_len),
-        10 => wire__crate__api__downloader__recovery_info_default_impl(
+        1 => wire__crate__api__browser__add_bookmark_impl(port, ptr, rust_vec_len, data_len),
+        2 => wire__crate__api__downloader__add_download_impl(port, ptr, rust_vec_len, data_len),
+        3 => wire__crate__api__downloader__cancel_download_impl(port, ptr, rust_vec_len, data_len),
+        4 => wire__crate__api__browser__clear_history_impl(port, ptr, rust_vec_len, data_len),
+        5 => wire__crate__api__browser__delete_history_item_impl(port, ptr, rust_vec_len, data_len),
+        6 => wire__crate__api__downloader__get_setting_impl(port, ptr, rust_vec_len, data_len),
+        7 => wire__crate__api__downloader__init_app_impl(port, ptr, rust_vec_len, data_len),
+        8 => wire__crate__api__downloader__init_engine_impl(port, ptr, rust_vec_len, data_len),
+        9 => wire__crate__api__resolver__inspect_url_impl(port, ptr, rust_vec_len, data_len),
+        10 => wire__crate__api__browser__is_bookmarked_impl(port, ptr, rust_vec_len, data_len),
+        11 => wire__crate__api__resolver__list_adapters_impl(port, ptr, rust_vec_len, data_len),
+        12 => wire__crate__api__browser__list_bookmarks_impl(port, ptr, rust_vec_len, data_len),
+        13 => wire__crate__api__downloader__list_downloads_impl(port, ptr, rust_vec_len, data_len),
+        14 => wire__crate__api__browser__list_history_impl(port, ptr, rust_vec_len, data_len),
+        15 => wire__crate__api__downloader__pause_download_impl(port, ptr, rust_vec_len, data_len),
+        16 => wire__crate__api__browser__record_visit_impl(port, ptr, rust_vec_len, data_len),
+        17 => wire__crate__api__downloader__recovery_info_default_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        11 => wire__crate__api__downloader__remove_download_impl(port, ptr, rust_vec_len, data_len),
-        12 => wire__crate__api__downloader__resume_download_impl(port, ptr, rust_vec_len, data_len),
-        13 => wire__crate__api__downloader__retry_download_impl(port, ptr, rust_vec_len, data_len),
-        14 => {
+        18 => wire__crate__api__browser__remove_bookmark_impl(port, ptr, rust_vec_len, data_len),
+        19 => wire__crate__api__downloader__remove_download_impl(port, ptr, rust_vec_len, data_len),
+        20 => wire__crate__api__downloader__resume_download_impl(port, ptr, rust_vec_len, data_len),
+        21 => wire__crate__api__downloader__retry_download_impl(port, ptr, rust_vec_len, data_len),
+        22 => {
             wire__crate__api__resolver__set_adapter_enabled_impl(port, ptr, rust_vec_len, data_len)
         }
-        15 => wire__crate__api__downloader__set_download_priority_impl(
+        23 => wire__crate__api__downloader__set_download_priority_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        16 => wire__crate__api__downloader__set_global_speed_limit_impl(
+        24 => wire__crate__api__downloader__set_global_speed_limit_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        17 => wire__crate__api__downloader__set_max_concurrent_downloads_impl(
+        25 => wire__crate__api__downloader__set_max_concurrent_downloads_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        18 => wire__crate__api__downloader__set_setting_impl(port, ptr, rust_vec_len, data_len),
-        19 => wire__crate__api__downloader__shutdown_engine_impl(port, ptr, rust_vec_len, data_len),
-        20 => wire__crate__api__downloader__watch_downloads_impl(port, ptr, rust_vec_len, data_len),
+        26 => wire__crate__api__downloader__set_setting_impl(port, ptr, rust_vec_len, data_len),
+        27 => wire__crate__api__downloader__shutdown_engine_impl(port, ptr, rust_vec_len, data_len),
+        28 => wire__crate__api__downloader__watch_downloads_impl(port, ptr, rust_vec_len, data_len),
         _ => unreachable!(),
     }
 }
@@ -1290,6 +1646,29 @@ impl flutter_rust_bridge::IntoIntoDart<crate::api::downloader::AddResult>
     for crate::api::downloader::AddResult
 {
     fn into_into_dart(self) -> crate::api::downloader::AddResult {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::browser::BookmarkItem {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.id.into_into_dart().into_dart(),
+            self.url.into_into_dart().into_dart(),
+            self.title.into_into_dart().into_dart(),
+            self.created_at_ms.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::api::browser::BookmarkItem
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::browser::BookmarkItem>
+    for crate::api::browser::BookmarkItem
+{
+    fn into_into_dart(self) -> crate::api::browser::BookmarkItem {
         self
     }
 }
@@ -1462,6 +1841,29 @@ impl flutter_rust_bridge::IntoIntoDart<crate::api::resolver::FormatView>
     }
 }
 // Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::browser::HistoryItem {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.id.into_into_dart().into_dart(),
+            self.url.into_into_dart().into_dart(),
+            self.title.into_into_dart().into_dart(),
+            self.visited_at_ms.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::api::browser::HistoryItem
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::browser::HistoryItem>
+    for crate::api::browser::HistoryItem
+{
+    fn into_into_dart(self) -> crate::api::browser::HistoryItem {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
 impl flutter_rust_bridge::IntoDart for crate::api::resolver::MediaKind {
     fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
         match self {
@@ -1572,6 +1974,16 @@ impl SseEncode for crate::api::downloader::AddResult {
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
         <crate::api::downloader::DownloadView>::sse_encode(self.download, serializer);
         <bool>::sse_encode(self.duplicate, serializer);
+    }
+}
+
+impl SseEncode for crate::api::browser::BookmarkItem {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i64>::sse_encode(self.id, serializer);
+        <String>::sse_encode(self.url, serializer);
+        <String>::sse_encode(self.title, serializer);
+        <i64>::sse_encode(self.created_at_ms, serializer);
     }
 }
 
@@ -1695,6 +2107,16 @@ impl SseEncode for crate::api::resolver::FormatView {
     }
 }
 
+impl SseEncode for crate::api::browser::HistoryItem {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i64>::sse_encode(self.id, serializer);
+        <String>::sse_encode(self.url, serializer);
+        <String>::sse_encode(self.title, serializer);
+        <i64>::sse_encode(self.visited_at_ms, serializer);
+    }
+}
+
 impl SseEncode for i32 {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
@@ -1719,6 +2141,16 @@ impl SseEncode for Vec<crate::api::resolver::AdapterView> {
     }
 }
 
+impl SseEncode for Vec<crate::api::browser::BookmarkItem> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(self.len() as _, serializer);
+        for item in self {
+            <crate::api::browser::BookmarkItem>::sse_encode(item, serializer);
+        }
+    }
+}
+
 impl SseEncode for Vec<crate::api::downloader::DownloadView> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
@@ -1735,6 +2167,16 @@ impl SseEncode for Vec<crate::api::resolver::FormatView> {
         <i32>::sse_encode(self.len() as _, serializer);
         for item in self {
             <crate::api::resolver::FormatView>::sse_encode(item, serializer);
+        }
+    }
+}
+
+impl SseEncode for Vec<crate::api::browser::HistoryItem> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(self.len() as _, serializer);
+        for item in self {
+            <crate::api::browser::HistoryItem>::sse_encode(item, serializer);
         }
     }
 }

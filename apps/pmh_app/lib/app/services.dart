@@ -3,6 +3,7 @@ import 'package:flutter/widgets.dart';
 import '../core/platform_actions.dart';
 import '../core/settings_store.dart';
 import '../core/url_intake.dart';
+import '../features/browser/browser_store.dart';
 import '../features/downloader/downloads_controller.dart';
 import '../features/downloader/resolver_backend.dart';
 
@@ -14,6 +15,7 @@ class AppServices {
     required this.intake,
     required this.actions,
     required this.resolver,
+    required this.browserStore,
     this.applyEngineSettings,
   });
 
@@ -22,6 +24,7 @@ class AppServices {
   final UrlIntake intake;
   final PlatformActions actions;
   final ResolverBackend resolver;
+  final BrowserStore browserStore;
 
   /// Pushes concurrency / speed-limit settings into the engine.
   final Future<void> Function(AppSettings)? applyEngineSettings;
