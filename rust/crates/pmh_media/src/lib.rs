@@ -528,10 +528,8 @@ impl MediaProcessor {
                 &ext,
             );
             let args = Self::cut_args(input, *s, mode, fade_ms, codec, 192, !info.has_video());
-            if let Err(e) = self.run(&args, &out) {
-                // Leave already exported parts: they are valid, separate files.
-                return Err(e);
-            }
+            // On failure, already exported parts are left in place: they are valid, separate files.
+            self.run(&args, &out)?;
             outs.push(out);
         }
         Ok(outs)

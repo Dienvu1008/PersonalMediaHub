@@ -193,7 +193,13 @@ fn concatenates_different_formats() {
         .unwrap();
     assert!(close(p.inspect(&out).unwrap().duration_ms, 5000, 200));
     assert!(p
-        .concatenate(&[out.clone()], d.path(), "x", AudioFormat::Mp3, 128)
+        .concatenate(
+            std::slice::from_ref(&out),
+            d.path(),
+            "x",
+            AudioFormat::Mp3,
+            128
+        )
         .is_err());
 }
 
