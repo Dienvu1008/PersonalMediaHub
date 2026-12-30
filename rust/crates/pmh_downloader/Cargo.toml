@@ -18,7 +18,7 @@ tracing.workspace = true
 fs4 = "0.13"
 
 [dev-dependencies]
-axum = "0.7"
+axum = "0.8"
 tempfile = "3"
 tokio = { workspace = true, features = ["net"] }
 tokio-stream = "0.1"
