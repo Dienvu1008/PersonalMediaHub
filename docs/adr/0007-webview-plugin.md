@@ -12,3 +12,5 @@ Media discovery runs a read-only DOM script after each page load (audio/video el
 Nothing found this way is treated as downloadable until the resolver inspects it.
 Downloads started by a page are cancelled in the WebView and handed to the PMH download engine.
 Non-http(s) navigations (`intent:`, `file:`, `javascript:`) are blocked.
+
+Second risk: the Windows plugin includes `<experimental/coroutine>`. MSVC 14.52 (GitHub runners) rejects it unless `_SILENCE_EXPERIMENTAL_COROUTINE_DEPRECATION_WARNINGS` is defined, which `windows/CMakeLists.txt` now does. Microsoft states the header will be removed, so a future MSVC can break the Windows build until the plugin is updated.
